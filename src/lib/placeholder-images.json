@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "login-bg",
+      "description": "Abstract financial chart with green and gold tones",
+      "imageUrl": "https://images.unsplash.com/photo-1569844514393-4e409050d5d7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxmaW5hbmNlJTIwYWJzdHJhY3R8ZW58MHx8fHwxNzYwNzM2Nzc0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "finance abstract"
+    }
+  ]
 }
