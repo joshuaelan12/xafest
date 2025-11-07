@@ -9,6 +9,7 @@ import {
   Landmark,
   LogOut,
   TrendingUp,
+  Wallet,
 } from "lucide-react"
 
 import {
@@ -40,6 +41,7 @@ import { signOut } from "firebase/auth"
 const navItems = [
   { href: "/dashboard", icon: Home, label: "Dashboard" },
   { href: "/dashboard/invest", icon: TrendingUp, label: "Invest" },
+  { href: "/dashboard/deposit", icon: Wallet, label: "Deposit" },
   { href: "/dashboard/recommendation", icon: Bot, label: "AI Advisor" },
   { href: "/dashboard/history", icon: History, label: "History" },
   { href: "/dashboard/withdraw", icon: Landmark, label: "Withdraw" },

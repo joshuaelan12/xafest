@@ -215,6 +215,36 @@
         "durationDays",
         "dailyRoi"
       ]
+    },
+     "Deposit": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Deposit",
+      "type": "object",
+      "description": "Represents a user's deposit transaction.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Deposit entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Deposit)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount deposited by the user."
+        },
+        "depositDate": {
+          "type": "string",
+          "description": "Date when the deposit was made.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the deposit (e.g., pending, completed, failed)."
+        }
+      },
+      "required": ["id", "userId", "amount", "depositDate", "status"]
     }
   },
   "auth": {
@@ -257,6 +287,24 @@
             {
               "name": "investmentId",
               "description": "The unique identifier of the investment."
+            }
+          ]
+        }
+      },
+       {
+        "path": "/users/{userId}/deposits/{depositId}",
+        "definition": {
+          "entityName": "Deposit",
+          "schema": { "$ref": "#/backend/entities/Deposit" },
+          "description": "Stores deposit records for a specific user.",
+           "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "depositId",
+              "description": "The unique identifier of the deposit."
             }
           ]
         }
