@@ -21,6 +21,20 @@ import {
 } from '@/firebase';
 import { collection, serverTimestamp, doc } from 'firebase/firestore';
 import { addDays } from 'date-fns';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { useState } from 'react';
+import { Checkbox } from '../ui/checkbox';
+import { Label } from '../ui/label';
 
 type InvestmentPlan = {
   id: string;
@@ -45,6 +59,8 @@ export function InvestmentPlanCard({
   const { user } = useUser();
   const firestore = useFirestore();
   const { stats, isLoading } = useUserDashboard();
+  const [isAgreed, setIsAgreed] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleInvest = async () => {
     if (!user || !firestore) {
@@ -116,6 +132,9 @@ export function InvestmentPlanCard({
         title: 'Investment Failed',
         description: 'An unexpected error occurred. Please try again.',
       });
+    } finally {
+        setIsDialogOpen(false);
+        setIsAgreed(false);
     }
   };
 
@@ -181,16 +200,47 @@ export function InvestmentPlanCard({
         </div>
       </CardContent>
       <CardFooter>
-        <Button
-          className={cn(
-            'w-full',
-            isSpecial && 'bg-accent text-accent-foreground hover:bg-accent/90'
-          )}
-          onClick={handleInvest}
-          disabled={isLoading}
-        >
-          {isLoading ? 'Loading...' : 'Invest Now'}
-        </Button>
+        <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <AlertDialogTrigger asChild>
+                 <Button
+                    className={cn(
+                        'w-full',
+                        isSpecial && 'bg-accent text-accent-foreground hover:bg-accent/90'
+                    )}
+                    disabled={isLoading}
+                    >
+                    {isLoading ? 'Loading...' : 'Invest Now'}
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Confirm Your Investment</AlertDialogTitle>
+                <AlertDialogDescription>
+                    You are about to invest in the <strong>{plan.name}</strong> for an amount of <strong>{plan.investmentAmount.toLocaleString()} XAF</strong>. This action is irreversible.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <div className="items-top flex space-x-2 my-4">
+                    <Checkbox id="terms1" onCheckedChange={(checked) => setIsAgreed(!!checked)} />
+                    <div className="grid gap-1.5 leading-none">
+                        <Label
+                        htmlFor="terms1"
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
+                        Accept terms and conditions
+                        </Label>
+                        <p className="text-sm text-muted-foreground">
+                        You agree to our Terms of Service and Privacy Policy.
+                        </p>
+                    </div>
+                </div>
+                <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setIsAgreed(false)}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleInvest} disabled={!isAgreed}>
+                    Confirm Investment
+                </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
       </CardFooter>
     </Card>
   );
