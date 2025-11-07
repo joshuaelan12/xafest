@@ -92,7 +92,7 @@ service cloud.firestore {
     match /roles_admin/{userId} {
       allow get: if isSignedIn();
       allow list: if isAdmin();
-      allow create: if isOwner(userId);
+      allow create: if request.auth.uid == userId;
       allow delete: if isAdmin();
       allow update: if false;
     }

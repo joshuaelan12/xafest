@@ -142,13 +142,14 @@ service cloud.firestore {
      * @description Controls admin privileges.
      * @path /roles_admin/{userId}
      * @allow (get) - Any authenticated user can check if they are an admin.
-     * @allow (create, delete) - Only an existing admin can manage other admin roles.
+     * @allow (create) - A user can create their own admin role document.
+     * @allow (delete) - Only an existing admin can manage other admin roles.
      * @principle Grants admin access based on document existence.
      */
     match /roles_admin/{userId} {
       allow get: if isSignedIn();
       allow list: if isAdmin();
-      allow create: if isOwner(userId);
+      allow create: if request.auth.uid == userId;
       allow delete: if isAdmin();
       allow update: if false;
     }
