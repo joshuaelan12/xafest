@@ -34,7 +34,7 @@ export function LoginForm() {
         router.push("/dashboard");
       }
     } catch (error: any) {
-      console.error(error);
+      console.error("Login failed with error code:", error.code);
       toast({
         variant: "destructive",
         title: "Login Failed",
@@ -112,6 +112,7 @@ export function SignupForm() {
         });
         router.push("/dashboard");
       } catch (error: any) {
+        console.error("Signup failed with error code:", error.code);
         toast({
           variant: "destructive",
           title: "Signup Failed",
