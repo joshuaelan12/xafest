@@ -5,7 +5,12 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth, useFirestore, useMemoFirebase } from '@/firebase';
+import {
+  useAuth,
+  useFirestore,
+  addDocumentNonBlocking,
+  setDocumentNonBlocking,
+} from '@/firebase';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -145,6 +150,7 @@ export function SignupForm() {
       );
       const user = userCredential.user;
 
+      const userDocRef = doc(firestore, 'users', user.uid);
       const userDocData = {
         id: user.uid,
         email: user.email,
@@ -158,21 +164,22 @@ export function SignupForm() {
         referredBy: referrerId,
       };
 
-      await setDoc(doc(firestore, 'users', user.uid), userDocData);
+      setDocumentNonBlocking(userDocRef, userDocData, { merge: false });
 
       if (referrerId) {
-        // Create referral document
-        const referralRef = doc(
-          collection(firestore, `users/${referrerId}/referrals`)
+        const referralRef = collection(
+          firestore,
+          `users/${referrerId}/referrals`
         );
-        await setDoc(referralRef, {
-          id: referralRef.id,
+        const referralData = {
+          id: doc(referralRef).id,
           referrerId: referrerId,
           referredUserId: user.uid,
           referredUserEmail: user.email,
           signupDate: new Date().toISOString(),
           bonusAwarded: false,
-        });
+        };
+        addDocumentNonBlocking(referralRef, referralData);
       }
 
       toast({
