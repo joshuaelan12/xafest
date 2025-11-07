@@ -10,6 +10,8 @@ import {
   useFirestore,
   addDocumentNonBlocking,
   setDocumentNonBlocking,
+  FirestorePermissionError,
+  errorEmitter
 } from '@/firebase';
 import {
   createUserWithEmailAndPassword,
@@ -59,7 +61,18 @@ export function LoginForm() {
       if (userCredential.user.email === adminUser.email) {
         // Ensure the admin role document exists
         const adminRoleRef = doc(firestore, 'roles_admin', userCredential.user.uid);
-        await setDoc(adminRoleRef, { isAdmin: true });
+        const adminRoleData = { isAdmin: true };
+        
+        // Use non-blocking write and handle permission errors centrally
+        setDoc(adminRoleRef, adminRoleData).catch((error) => {
+            const permissionError = new FirestorePermissionError({
+                path: adminRoleRef.path,
+                operation: 'create',
+                requestResourceData: adminRoleData,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
+
         router.push('/admin');
       } else {
         router.push('/dashboard');
