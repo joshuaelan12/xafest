@@ -8,6 +8,7 @@ import {
   Home,
   Landmark,
   LogOut,
+  TrendingUp,
 } from "lucide-react"
 
 import {
@@ -38,6 +39,7 @@ import { signOut } from "firebase/auth"
 
 const navItems = [
   { href: "/dashboard", icon: Home, label: "Dashboard" },
+  { href: "/dashboard/invest", icon: TrendingUp, label: "Invest" },
   { href: "/dashboard/recommendation", icon: Bot, label: "AI Advisor" },
   { href: "/dashboard/history", icon: History, label: "History" },
   { href: "/dashboard/withdraw", icon: Landmark, label: "Withdraw" },
@@ -54,8 +56,10 @@ export default function DashboardLayout({
   const auth = useAuth();
 
   const handleLogout = async () => {
-    await signOut(auth);
-    router.push("/");
+    if (auth) {
+      await signOut(auth);
+      router.push("/");
+    }
   }
 
   return (
