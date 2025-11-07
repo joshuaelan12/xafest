@@ -5,11 +5,12 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/firebase";
+import { useAuth, useFirestore } from "@/firebase";
 import { 
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
 import React, { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { adminUser } from "@/lib/data";
@@ -33,28 +34,12 @@ export function LoginForm() {
         router.push("/dashboard");
       }
     } catch (error: any) {
-      // If the admin user doesn't exist, create it and log in.
-      if (email === adminUser.email && error.code === 'auth/user-not-found') {
-        try {
-          await createUserWithEmailAndPassword(auth, adminUser.email, adminUser.password);
-          // Retry login after creating the admin user
-          const userCredential = await signInWithEmailAndPassword(auth, email, password);
-          router.push("/admin");
-        } catch (creationError: any) {
-          toast({
-            variant: "destructive",
-            title: "Admin Creation Failed",
-            description: creationError.message || "Could not create admin user.",
-          });
-        }
-      } else {
-        console.error(error);
-        toast({
-          variant: "destructive",
-          title: "Login Failed",
-          description: error.message || "Invalid credentials. Please try again.",
-        });
-      }
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Login Failed",
+        description: "Invalid email or password. Please try again.",
+      });
     } finally {
       setLoading(false);
     }
@@ -96,16 +81,31 @@ export function LoginForm() {
 export function SignupForm() {
     const router = useRouter();
     const auth = useAuth();
+    const firestore = useFirestore();
     const { toast } = useToast();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [firstName, setFirstName] = useState("");
+    const [lastName, setLastName] = useState("");
     const [loading, setLoading] = useState(false);
   
     const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       setLoading(true);
       try {
-        await createUserWithEmailAndPassword(auth, email, password);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Create a user profile in Firestore
+        await setDoc(doc(firestore, "users", user.uid), {
+            id: user.uid,
+            email: user.email,
+            firstName: firstName,
+            lastName: lastName,
+            signupDate: new Date().toISOString(),
+            isAdmin: false
+        });
+
         toast({
           title: "Account Created",
           description: "You have successfully created an account.",
@@ -127,11 +127,11 @@ export function SignupForm() {
         <div className="grid grid-cols-2 gap-4">
           <div className="grid gap-2">
             <Label htmlFor="first-name">First name</Label>
-            <Input id="first-name" placeholder="Max" required />
+            <Input id="first-name" placeholder="Max" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="last-name">Last name</Label>
-            <Input id="last-name" placeholder="Robinson" required />
+            <Input id="last-name" placeholder="Robinson" required value={lastName} onChange={(e) => setLastName(e.target.value)} />
           </div>
         </div>
         <div className="grid gap-2">

@@ -65,6 +65,5 @@ export const mockInvestments: Investment[] = [
 ]
 
 export const adminUser = {
-  email: "admin@xafest.com",
-  password: "adminpassword"
+  email: "admin@xafest.com"
 }
