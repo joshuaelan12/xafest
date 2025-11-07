@@ -1,6 +1,6 @@
-"use client"
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Bot,
   CircleUser,
@@ -9,8 +9,9 @@ import {
   Landmark,
   LogOut,
   TrendingUp,
+  UserPlus,
   Wallet,
-} from "lucide-react"
+} from 'lucide-react';
 
 import {
   Sidebar,
@@ -24,8 +25,8 @@ import {
   SidebarInset,
   SidebarTrigger,
   SidebarGroup,
-} from "@/components/ui/sidebar"
-import { Button } from "@/components/ui/button"
+} from '@/components/ui/sidebar';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,26 +34,27 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Logo } from "@/components/logo"
-import { useAuth, useUser } from "@/firebase"
-import { signOut } from "firebase/auth"
+} from '@/components/ui/dropdown-menu';
+import { Logo } from '@/components/logo';
+import { useAuth, useUser } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 const navItems = [
-  { href: "/dashboard", icon: Home, label: "Dashboard" },
-  { href: "/dashboard/invest", icon: TrendingUp, label: "Invest" },
-  { href: "/dashboard/deposit", icon: Wallet, label: "Deposit" },
-  { href: "/dashboard/recommendation", icon: Bot, label: "AI Advisor" },
-  { href: "/dashboard/history", icon: History, label: "History" },
-  { href: "/dashboard/withdraw", icon: Landmark, label: "Withdraw" },
-]
+  { href: '/dashboard', icon: Home, label: 'Dashboard' },
+  { href: '/dashboard/invest', icon: TrendingUp, label: 'Invest' },
+  { href: '/dashboard/deposit', icon: Wallet, label: 'Deposit' },
+  { href: '/dashboard/recommendation', icon: Bot, label: 'AI Advisor' },
+  { href: '/dashboard/referral', icon: UserPlus, label: 'Referral' },
+  { href: '/dashboard/history', icon: History, label: 'History' },
+  { href: '/dashboard/withdraw', icon: Landmark, label: 'Withdraw' },
+];
 
 export default function DashboardLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
-  const pathname = usePathname()
+  const pathname = usePathname();
   const router = useRouter();
   const { user } = useUser();
   const auth = useAuth();
@@ -60,9 +62,9 @@ export default function DashboardLayout({
   const handleLogout = async () => {
     if (auth) {
       await signOut(auth);
-      router.push("/");
+      router.push('/');
     }
-  }
+  };
 
   return (
     <SidebarProvider>
@@ -78,30 +80,30 @@ export default function DashboardLayout({
             <SidebarMenu>
               {navItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={pathname === item.href}
-                      tooltip={item.label}
-                    >
-                      <Link href={item.href}>
-                        <item.icon />
-                        <span>{item.label}</span>
-                      </Link>
-                    </SidebarMenuButton>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === item.href}
+                    tooltip={item.label}
+                  >
+                    <Link href={item.href}>
+                      <item.icon />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter>
-           <SidebarMenu>
+          <SidebarMenu>
             <SidebarMenuItem>
-                <SidebarMenuButton onClick={handleLogout} tooltip="Logout">
-                    <LogOut />
-                    <span>Logout</span>
-                </SidebarMenuButton>
+              <SidebarMenuButton onClick={handleLogout} tooltip="Logout">
+                <LogOut />
+                <span>Logout</span>
+              </SidebarMenuButton>
             </SidebarMenuItem>
-           </SidebarMenu>
+          </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
@@ -132,5 +134,5 @@ export default function DashboardLayout({
         </main>
       </SidebarInset>
     </SidebarProvider>
-  )
+  );
 }

@@ -40,6 +40,14 @@
         "isAdmin": {
           "type": "boolean",
           "description": "Indicates whether the user is an administrator."
+        },
+        "referralCode": {
+          "type": "string",
+          "description": "The user's unique referral code."
+        },
+        "referredBy": {
+          "type": ["string", "null"],
+          "description": "The UID of the user who referred this user."
         }
       },
       "required": [
@@ -50,7 +58,8 @@
         "phone",
         "dateOfBirth",
         "signupDate",
-        "isAdmin"
+        "isAdmin",
+        "referralCode"
       ]
     },
     "Investment": {
@@ -163,7 +172,7 @@
         },
         "transactionType": {
           "type": "string",
-          "description": "Type of transaction (e.g., investment, withdrawal, profit distribution, deposit)."
+          "description": "Type of transaction (e.g., investment, withdrawal, profit distribution, deposit, referral_bonus)."
         },
         "amount": {
           "type": "number",
@@ -266,6 +275,47 @@
         }
       },
       "required": ["id", "userId", "amount", "depositDate", "status"]
+    },
+    "Referral": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Referral",
+      "type": "object",
+      "description": "Represents a referral relationship between two users.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Referral entity."
+        },
+        "referrerId": {
+          "type": "string",
+          "description": "The ID of the user who made the referral."
+        },
+        "referredUserId": {
+          "type": "string",
+          "description": "The ID of the user who was referred."
+        },
+        "referredUserEmail": {
+          "type": "string",
+          "description": "The email of the user who was referred."
+        },
+        "signupDate": {
+          "type": "string",
+          "description": "The date the referred user signed up.",
+          "format": "date-time"
+        },
+        "bonusAwarded": {
+          "type": "boolean",
+          "description": "Indicates if the referrer has received a bonus for this referral."
+        }
+      },
+      "required": [
+        "id",
+        "referrerId",
+        "referredUserId",
+        "referredUserEmail",
+        "signupDate",
+        "bonusAwarded"
+      ]
     }
   },
   "auth": {
@@ -371,6 +421,26 @@
         }
       },
       {
+        "path": "/users/{userId}/referrals/{referralId}",
+        "definition": {
+          "entityName": "Referral",
+          "schema": {
+            "$ref": "#/backend/entities/Referral"
+          },
+          "description": "Stores referral records for a specific user, indicating who they have referred.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the referrer."
+            },
+            {
+              "name": "referralId",
+              "description": "The unique identifier of the referral record."
+            }
+          ]
+        }
+      },
+      {
         "path": "/roles_admin/{userId}",
         "definition": {
           "entityName": "User",
@@ -387,6 +457,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, in accordance with the design principles outlined. Authorization Independence is achieved through a combination of path-based ownership and membership maps, removing the need for `get()` calls in security rules. Structural Segregation is implemented by placing different types of data (e.g., user data, investment data) into separate collections, each with its own security posture.\n\n*   `/users/{userId}`: This collection stores user profiles. It uses path-based ownership, meaning that only the user with the matching `userId` can access their own document. This simplifies security rules and makes them more efficient.\n*   `/users/{userId}/investments/{investmentId}`: Stores investment documents owned by a specific user. This continues the path-based ownership model.\n*   `/users/{userId}/withdrawalRequests/{withdrawalRequestId}`: Stores withdrawal requests submitted by a user. This follows the same path-based ownership pattern.\n*   `/users/{userId}/transactionHistory/{transactionHistoryId}`: Stores transaction history records for a specific user, maintaining the path-based ownership.\n*   `/roles_admin/{userId}`: Documents in this collection denote admin privileges. Existence of a document for a given `userId` grants admin access. This follows the Existence over Content approach.\n\nThis design supports the required QAPs (Rules are not Filters) by using structural segregation to guarantee that a `list` operation on any of these collections only returns data that the user is authorized to access. For example, listing investments under `/users/{userId}/investments` will only return investments owned by that user. The `/roles_admin` collection facilitates secure access to admin-only functions by checking for the existence of a document matching the user's ID. Authorization Independence is ensured since authorization checks only rely on the `request.auth.uid` and the document path, without requiring any `get()` calls to parent documents."
+    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, in accordance with the design principles outlined. Authorization Independence is achieved through a combination of path-based ownership and membership maps, removing the need for `get()` calls in security rules. Structural Segregation is implemented by placing different types of data (e.g., user data, investment data) into separate collections, each with its own security posture.\n\n*   `/users/{userId}`: This collection stores user profiles. It uses path-based ownership, meaning that only the user with the matching `userId` can access their own document. This simplifies security rules and makes them more efficient.\n*   `/users/{userId}/investments/{investmentId}`: Stores investment documents owned by a specific user. This continues the path-based ownership model.\n*   `/users/{userId}/withdrawalRequests/{withdrawalRequestId}`: Stores withdrawal requests submitted by a user. This follows the same path-based ownership pattern.\n*   `/users/{userId}/transactionHistory/{transactionHistoryId}`: Stores transaction history records for a specific user, maintaining the path-based ownership.\n*   `/users/{userId}/referrals/{referralId}`: Stores records of users referred by the parent user.\n*   `/roles_admin/{userId}`: Documents in this collection denote admin privileges. Existence of a document for a given `userId` grants admin access. This follows the Existence over Content approach.\n\nThis design supports the required QAPs (Rules are not Filters) by using structural segregation to guarantee that a `list` operation on any of these collections only returns data that the user is authorized to access. For example, listing investments under `/users/{userId}/investments` will only return investments owned by that user. The `/roles_admin` collection facilitates secure access to admin-only functions by checking for the existence of a document matching the user's ID. Authorization Independence is ensured since authorization checks only rely on the `request.auth.uid` and the document path, without requiring any `get()` calls to parent documents."
   }
 }

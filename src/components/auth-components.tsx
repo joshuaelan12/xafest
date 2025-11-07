@@ -1,44 +1,55 @@
-"use client";
+'use client';
 
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useAuth, useFirestore } from "@/firebase";
-import { 
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useAuth, useFirestore, useMemoFirebase } from '@/firebase';
+import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-} from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
-import React, { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
-import { adminUser } from "@/lib/data";
+} from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDocs,
+  query,
+  setDoc,
+  where,
+} from 'firebase/firestore';
+import React, { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { adminUser } from '@/lib/data';
 
 export function LoginForm() {
   const router = useRouter();
   const auth = useAuth();
   const { toast } = useToast();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
       if (userCredential.user.email === adminUser.email) {
-        router.push("/admin");
+        router.push('/admin');
       } else {
-        router.push("/dashboard");
+        router.push('/dashboard');
       }
     } catch (error: any) {
-      console.error("Login failed with error code:", error.code);
+      console.error('Login failed with error code:', error.code);
       toast({
-        variant: "destructive",
-        title: "Login Failed",
-        description: "Invalid email or password. Please try again.",
+        variant: 'destructive',
+        title: 'Login Failed',
+        description: 'Invalid email or password. Please try again.',
       });
     } finally {
       setLoading(false);
@@ -61,112 +72,207 @@ export function LoginForm() {
       <div className="grid gap-2">
         <div className="flex items-center">
           <Label htmlFor="password">Password</Label>
-          <Link
-            href="#"
-            className="ml-auto inline-block text-sm underline"
-          >
+          <Link href="#" className="ml-auto inline-block text-sm underline">
             Forgot your password?
           </Link>
         </div>
-        <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        <Input
+          id="password"
+          type="password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
       </div>
       <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? "Logging in..." : "Login"}
+        {loading ? 'Logging in...' : 'Login'}
       </Button>
     </form>
   );
 }
 
-
 export function SignupForm() {
-    const router = useRouter();
-    const auth = useAuth();
-    const firestore = useFirestore();
-    const { toast } = useToast();
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [firstName, setFirstName] = useState("");
-    const [lastName, setLastName] = useState("");
-    const [phone, setPhone] = useState("");
-    const [dateOfBirth, setDateOfBirth] = useState("");
-    const [loading, setLoading] = useState(false);
-  
-    const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
-      setLoading(true);
-      try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
+  const router = useRouter();
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [referralCode, setReferralCode] = useState('');
+  const [loading, setLoading] = useState(false);
 
-        // Create a user profile in Firestore
-        await setDoc(doc(firestore, "users", user.uid), {
-            id: user.uid,
-            email: user.email,
-            firstName: firstName,
-            lastName: lastName,
-            phone: phone,
-            dateOfBirth: dateOfBirth,
-            signupDate: new Date().toISOString(),
-            isAdmin: false
-        });
+  const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+    let referrerId: string | null = null;
 
+    if (!firestore) {
+      toast({
+        variant: 'destructive',
+        title: 'Signup Failed',
+        description: 'Database service is not available.',
+      });
+      setLoading(false);
+      return;
+    }
+
+    // Validate referral code if provided
+    if (referralCode) {
+      const usersRef = collection(firestore, 'users');
+      const q = query(usersRef, where('referralCode', '==', referralCode));
+      const querySnapshot = await getDocs(q);
+      if (querySnapshot.empty) {
         toast({
-          title: "Account Created",
-          description: "You have successfully created an account.",
+          variant: 'destructive',
+          title: 'Invalid Referral Code',
+          description: 'The referral code you entered does not exist.',
         });
-        router.push("/dashboard");
-      } catch (error: any) {
-        console.error("Signup failed with error code:", error.code);
-        toast({
-          variant: "destructive",
-          title: "Signup Failed",
-          description: error.message,
-        });
-      } finally {
         setLoading(false);
+        return;
       }
-    };
-  
-    return (
-      <form onSubmit={handleSignup} className="grid gap-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="first-name">First name</Label>
-            <Input id="first-name" placeholder="Max" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="last-name">Last name</Label>
-            <Input id="last-name" placeholder="Robinson" required value={lastName} onChange={(e) => setLastName(e.target.value)} />
-          </div>
-        </div>
+      referrerId = querySnapshot.docs[0].id;
+    }
+
+    try {
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
+      const user = userCredential.user;
+
+      const userDocData = {
+        id: user.uid,
+        email: user.email,
+        firstName: firstName,
+        lastName: lastName,
+        phone: phone,
+        dateOfBirth: dateOfBirth,
+        signupDate: new Date().toISOString(),
+        isAdmin: false,
+        referralCode: user.uid.substring(0, 8).toUpperCase(), // Unique referral code
+        referredBy: referrerId,
+      };
+
+      await setDoc(doc(firestore, 'users', user.uid), userDocData);
+
+      if (referrerId) {
+        // Create referral document
+        const referralRef = doc(
+          collection(firestore, `users/${referrerId}/referrals`)
+        );
+        await setDoc(referralRef, {
+          id: referralRef.id,
+          referrerId: referrerId,
+          referredUserId: user.uid,
+          referredUserEmail: user.email,
+          signupDate: new Date().toISOString(),
+          bonusAwarded: false,
+        });
+      }
+
+      toast({
+        title: 'Account Created',
+        description: 'You have successfully created an account.',
+      });
+      router.push('/dashboard');
+    } catch (error: any) {
+      console.error('Signup failed with error code:', error.code);
+      toast({
+        variant: 'destructive',
+        title: 'Signup Failed',
+        description: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSignup} className="grid gap-4">
+      <div className="grid grid-cols-2 gap-4">
         <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="first-name">First name</Label>
           <Input
-            id="email"
-            type="email"
-            placeholder="m@example.com"
+            id="first-name"
+            placeholder="Max"
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
           />
         </div>
-        <div className="grid grid-cols-2 gap-4">
-            <div className="grid gap-2">
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input id="phone" type="tel" placeholder="+237 6XX XXX XXX" required value={phone} onChange={(e) => setPhone(e.target.value)} />
-            </div>
-            <div className="grid gap-2">
-                <Label htmlFor="date-of-birth">Date of Birth</Label>
-                <Input id="date-of-birth" type="date" required value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} />
-            </div>
+        <div className="grid gap-2">
+          <Label htmlFor="last-name">Last name</Label>
+          <Input
+            id="last-name"
+            placeholder="Robinson"
+            required
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+          />
+        </div>
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="email">Email</Label>
+        <Input
+          id="email"
+          type="email"
+          placeholder="m@example.com"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-2">
+          <Label htmlFor="phone">Phone Number</Label>
+          <Input
+            id="phone"
+            type="tel"
+            placeholder="+237 6XX XXX XXX"
+            required
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="password">Password</Label>
-          <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Label htmlFor="date-of-birth">Date of Birth</Label>
+          <Input
+            id="date-of-birth"
+            type="date"
+            required
+            value={dateOfBirth}
+            onChange={(e) => setDateOfBirth(e.target.value)}
+          />
         </div>
-        <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? "Creating account..." : "Create an account"}
-        </Button>
-      </form>
-    );
-  }
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="password">Password</Label>
+        <Input
+          id="password"
+          type="password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="referral-code">Referral Code (Optional)</Label>
+        <Input
+          id="referral-code"
+          type="text"
+          placeholder="Enter referral code"
+          value={referralCode}
+          onChange={(e) => setReferralCode(e.target.value)}
+        />
+      </div>
+      <Button type="submit" className="w-full" disabled={loading}>
+        {loading ? 'Creating account...' : 'Create an account'}
+      </Button>
+    </form>
+  );
+}
