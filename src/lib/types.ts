@@ -30,3 +30,11 @@ export type WithdrawalRequest = {
     status: 'pending' | 'approved' | 'rejected';
     processedDate?: string;
 };
+
+export type Deposit = {
+    id: string;
+    userId: string;
+    amount: number;
+    depositDate: string;
+    status: 'pending' | 'completed' | 'failed';
+};
