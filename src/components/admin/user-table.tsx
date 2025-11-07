@@ -12,24 +12,19 @@ import { MoreHorizontal } from "lucide-react";
 import { Button } from "../ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query } from "firebase/firestore";
+import { collection, query, orderBy } from "firebase/firestore";
 import { Skeleton } from "../ui/skeleton";
-
-type User = {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    signupDate: string;
-}
+import type { UserProfile } from "@/lib/types";
 
 export function UserTable() {
     const firestore = useFirestore();
-    // For this prototype, we are not fetching users on the client to avoid
-    // broad read permissions. In a production app, this would be handled
-    // by a secure backend or Cloud Function.
-    const users: User[] | null = [];
-    const isLoading = false;
+    
+    const usersQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, "users"), orderBy("signupDate", "desc"));
+    }, [firestore]);
+
+    const { data: users, isLoading } = useCollection<UserProfile>(usersQuery);
 
     if (isLoading) {
         return (
@@ -110,7 +105,7 @@ export function UserTable() {
             )) : (
               <TableRow>
                 <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                  User list is not available in this prototype.
+                  No users found.
                 </TableCell>
               </TableRow>
             )}
