@@ -5,11 +5,12 @@ import { ActiveInvestments } from "@/components/dashboard/active-investments";
 import { useUser } from "@/firebase";
 import { useUserProfiles } from "@/hooks/useUserProfiles";
 import { useMemo } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Dashboard() {
   const { user } = useUser();
   const userIds = useMemo(() => (user ? [user.uid] : []), [user]);
-  const { profiles } = useUserProfiles(userIds);
+  const { profiles, isLoading } = useUserProfiles(userIds);
 
   const currentUserProfile = profiles?.[0];
 
@@ -26,9 +27,13 @@ export default function Dashboard() {
   return (
     <div className="flex-1 space-y-4">
        <div className="mb-8">
-            <h1 className="text-3xl font-bold tracking-tight font-headline text-foreground">
-                {greeting}{userName}!
-            </h1>
+            {isLoading ? (
+              <Skeleton className="h-10 w-1/2" />
+            ) : (
+              <h1 className="text-3xl font-bold tracking-tight font-headline text-foreground">
+                  {greeting}{userName}!
+              </h1>
+            )}
             <p className="mt-2 text-muted-foreground">Welcome back to your XAFest dashboard.</p>
         </div>
       <Overview />
