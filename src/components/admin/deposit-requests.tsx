@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import {
   Table,
   TableBody,
@@ -17,9 +18,8 @@ import {
   useFirestore,
   useCollection,
   useMemoFirebase,
-  errorEmitter,
   FirestorePermissionError,
-  addDocumentNonBlocking,
+  errorEmitter,
 } from '@/firebase';
 import {
   collectionGroup,
@@ -53,14 +53,16 @@ export function DepositRequests() {
 
   const { data: requests, isLoading } =
     useCollection<DepositWithUser>(depositsQuery);
-  const userIds = useMemoFirebase(
+
+  const userIds = useMemo(
     () => requests?.map((r) => r.userId) ?? [],
     [requests]
   );
   const { profiles, isLoading: profilesLoading } = useUserProfiles(userIds);
 
-  const requestsWithUsers = useMemoFirebase(() => {
-    return requests?.map((req) => {
+  const requestsWithUsers = useMemo(() => {
+    if (!requests) return [];
+    return requests.map((req) => {
       const profile = profiles.find((p) => p.id === req.userId);
       return {
         ...req,
@@ -91,91 +93,89 @@ export function DepositRequests() {
     const transactionQuery = query(
       collection(firestore, `users/${request.userId}/transactionHistory`),
       where('transactionType', '==', 'deposit'),
-      where('transactionDate', '==', request.depositDate), // This link might be fragile
-      where('status', '==', 'pending')
+      where('status', '==', 'pending'),
+      where('amount', '==', request.amount)
     );
-
-    const transactionSnapshot = await getDocs(transactionQuery);
-    if (!transactionSnapshot.empty) {
-      const transactionDoc = transactionSnapshot.docs[0];
-      const transactionRef = doc(
-        firestore,
-        `users/${request.userId}/transactionHistory/${transactionDoc.id}`
-      );
-      batch.update(transactionRef, {
-        status: action,
-        description:
-          action === 'completed' ? 'Deposit completed' : 'Deposit failed',
-      });
-    }
-
-    // 3. If completed, handle referral bonus
-    if (action === 'completed') {
-      try {
-        const userRef = doc(firestore, `users/${request.userId}`);
-        const userSnap = await getDoc(userRef);
-        const userData = userSnap.data() as UserProfile;
-
-        // Check if this is the user's first deposit and they were referred
-        if (userData?.referredBy) {
-          const userTransactions = await getDocs(
-            query(
-              collection(firestore, `users/${request.userId}/transactionHistory`),
-              where('transactionType', '==', 'deposit'),
-              where('status', '==', 'completed')
-            )
+    
+    try {
+        const transactionSnapshot = await getDocs(transactionQuery);
+        if (!transactionSnapshot.empty) {
+          const transactionDoc = transactionSnapshot.docs[0];
+          const transactionRef = doc(
+            firestore,
+            `users/${request.userId}/transactionHistory/${transactionDoc.id}`
           );
-          
-          // If there's only 1 completed deposit (the one in this batch), it's their first
-          if (userTransactions.size === 0) {
-            const referrerId = userData.referredBy;
-            const bonusAmount = request.amount * REFERRAL_BONUS_RATE;
-
-            // Create bonus transaction for referrer
-            const bonusTransactionRef = doc(collection(firestore, `users/${referrerId}/transactionHistory`));
-            batch.set(bonusTransactionRef, {
-              id: bonusTransactionRef.id,
-              userId: referrerId,
-              transactionType: 'referral_bonus',
-              amount: bonusAmount,
-              transactionDate: new Date().toISOString(),
-              description: `Referral bonus from ${userData.firstName} ${userData.lastName}`,
-              status: 'completed',
-            });
-
-             // Update the referral document
-             const referralsRef = collection(firestore, `users/${referrerId}/referrals`);
-             const referralQuery = query(referralsRef, where("referredUserId", "==", request.userId));
-             const referralSnapshot = await getDocs(referralQuery);
-             if (!referralSnapshot.empty) {
-                 const referralDoc = referralSnapshot.docs[0];
-                 batch.update(referralDoc.ref, { bonusAwarded: true });
-             }
-          }
+          batch.update(transactionRef, {
+            status: action,
+            description:
+              action === 'completed' ? 'Deposit completed' : 'Deposit failed',
+          });
         }
-      } catch (e) {
-          console.error("Failed to process referral bonus:", e);
-          // Don't block the main action for this
-      }
-    }
 
+        // 3. If completed, handle referral bonus
+        if (action === 'completed') {
+            const userRef = doc(firestore, `users/${request.userId}`);
+            const userSnap = await getDoc(userRef);
+            const userData = userSnap.data() as UserProfile;
 
-    batch
-      .commit()
-      .then(() => {
+            // Check if this is the user's first deposit and they were referred
+            if (userData?.referredBy) {
+                const userDeposits = await getDocs(
+                    query(
+                        collection(firestore, `users/${request.userId}/deposits`),
+                        where('status', '==', 'completed')
+                    )
+                );
+                
+                if (userDeposits.empty) { // This is their first completed deposit
+                    const referrerId = userData.referredBy;
+                    const bonusAmount = request.amount * REFERRAL_BONUS_RATE;
+
+                    // Create bonus transaction for referrer
+                    const bonusTransactionRef = doc(collection(firestore, `users/${referrerId}/transactionHistory`));
+                    batch.set(bonusTransactionRef, {
+                        id: bonusTransactionRef.id,
+                        userId: referrerId,
+                        transactionType: 'referral_bonus',
+                        amount: bonusAmount,
+                        transactionDate: new Date().toISOString(),
+                        description: `Referral bonus from ${userData.firstName} ${userData.lastName}`,
+                        status: 'completed',
+                    });
+
+                    // Update the referral document
+                    const referralsRef = collection(firestore, `users/${referrerId}/referrals`);
+                    const referralQuery = query(referralsRef, where("referredUserId", "==", request.userId));
+                    const referralSnapshot = await getDocs(referralQuery);
+                    if (!referralSnapshot.empty) {
+                        const referralDoc = referralSnapshot.docs[0];
+                        batch.update(referralDoc.ref, { bonusAwarded: true });
+                    }
+                }
+            }
+        }
+
+        await batch.commit();
+
         toast({
           title: `Request ${action}`,
           description: `The deposit request has been successfully updated to ${action}.`,
         });
-      })
-      .catch((error) => {
+
+    } catch(error) {
+        console.error("Error processing deposit action:", error);
         const permissionError = new FirestorePermissionError({
-          path: `users/${request.userId}/deposits/${request.id}`,
+          path: `batch write for deposit ${request.id}`,
           operation: 'update',
           requestResourceData: { status: action },
         });
         errorEmitter.emit('permission-error', permissionError);
-      });
+        toast({
+          variant: "destructive",
+          title: "Action failed",
+          description: "Could not update the deposit status.",
+        });
+    }
   };
 
   if (isLoading || profilesLoading) {
@@ -257,11 +257,7 @@ export function DepositRequests() {
                     </TableCell>
                     <TableCell>
                       <Badge
-                        variant={
-                          request.status === 'pending'
-                            ? 'secondary'
-                            : 'destructive'
-                        }
+                        variant='secondary'
                         className="capitalize"
                       >
                         {request.status}

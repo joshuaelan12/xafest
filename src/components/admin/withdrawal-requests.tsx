@@ -1,5 +1,6 @@
 "use client"
 
+import { useMemo } from 'react';
 import {
   Table,
   TableBody,
@@ -14,7 +15,7 @@ import { Badge } from '../ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from "@/firebase";
-import { collectionGroup, query, where, doc, writeBatch, getDocs, collection } from "firebase/firestore";
+import { collectionGroup, query, where, doc, writeBatch } from "firebase/firestore";
 import type { WithdrawalRequest } from "@/lib/types";
 import { Skeleton } from "../ui/skeleton";
 import { useUserProfiles } from "@/hooks/useUserProfiles";
@@ -34,11 +35,12 @@ export function WithdrawalRequests() {
     }, [firestore]);
 
     const { data: requests, isLoading } = useCollection<WithdrawalRequestWithUser>(withdrawalsQuery);
-    const userIds = useMemoFirebase(() => requests?.map(r => r.userId) ?? [], [requests]);
+    const userIds = useMemo(() => requests?.map(r => r.userId) ?? [], [requests]);
     const { profiles, isLoading: profilesLoading } = useUserProfiles(userIds);
 
-    const requestsWithUsers = useMemoFirebase(() => {
-        return requests?.map(req => {
+    const requestsWithUsers = useMemo(() => {
+        if (!requests) return [];
+        return requests.map(req => {
             const profile = profiles.find(p => p.id === req.userId);
             return {
                 ...req,
@@ -57,6 +59,7 @@ export function WithdrawalRequests() {
         const updateData = { status: action, processedDate: new Date().toISOString() };
         batch.update(requestRef, updateData);
 
+        // Only create a transaction if the request is approved
         if (action === 'approved') {
             const transactionRef = doc(collection(firestore, `users/${request.userId}/transactionHistory`));
             const transactionData = {
@@ -151,25 +154,21 @@ export function WithdrawalRequests() {
                 <TableCell>{request.amount.toLocaleString()} XAF</TableCell>
                 <TableCell>{new Date(request.requestDate).toLocaleDateString()}</TableCell>
                 <TableCell>
-                    <Badge variant={request.status === 'pending' ? 'secondary' : request.status === 'approved' ? 'default' : 'destructive'} className="capitalize">
+                    <Badge variant='secondary' className="capitalize">
                         {request.status}
                     </Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                    {request.status === 'pending' ? (
-                        <div className="space-x-2">
-                            <Button size="sm" variant="outline" onClick={() => handleAction(request, 'approved')}>
-                                <CheckCircle2 className="mr-2 h-4 w-4" />
-                                Approve
-                            </Button>
-                            <Button size="sm" variant="destructive" onClick={() => handleAction(request, 'rejected')}>
-                                <XCircle className="mr-2 h-4 w-4" />
-                                Decline
-                            </Button>
-                        </div>
-                    ) : (
-                        <span>Processed</span>
-                    )}
+                    <div className="space-x-2">
+                        <Button size="sm" variant="outline" onClick={() => handleAction(request, 'approved')}>
+                            <CheckCircle2 className="mr-2 h-4 w-4" />
+                            Approve
+                        </Button>
+                        <Button size="sm" variant="destructive" onClick={() => handleAction(request, 'rejected')}>
+                            <XCircle className="mr-2 h-4 w-4" />
+                            Decline
+                        </Button>
+                    </div>
                 </TableCell>
               </TableRow>
             )) : (

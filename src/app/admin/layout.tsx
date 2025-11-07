@@ -33,8 +33,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Logo } from "@/components/logo"
-import { useAuth } from "@/firebase"
+import { useAuth, useUser } from "@/firebase"
 import { signOut } from "firebase/auth"
+import { useEffect } from "react"
 
 const navItems = [
   { href: "/admin/users", icon: Users, label: "Users" },
@@ -51,10 +52,27 @@ export default function AdminLayout({
   const pathname = usePathname()
   const router = useRouter();
   const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+
+  useEffect(() => {
+    if (!isUserLoading && user?.email !== 'admin@xafest.com') {
+      router.push('/dashboard');
+    }
+  }, [user, isUserLoading, router]);
 
   const handleLogout = async () => {
-    await signOut(auth);
-    router.push("/");
+    if (auth) {
+        await signOut(auth);
+        router.push("/");
+    }
+  }
+
+  if (isUserLoading || user?.email !== 'admin@xafest.com') {
+    return (
+        <div className="flex items-center justify-center min-h-screen">
+            <p>Loading...</p>
+        </div>
+    )
   }
 
   return (
@@ -123,5 +141,3 @@ export default function AdminLayout({
     </SidebarProvider>
   )
 }
-
-    

@@ -42,9 +42,9 @@ import {
   useFirestore,
   useCollection,
   useMemoFirebase,
-  errorEmitter,
   FirestorePermissionError,
-  updateDocumentNonBlocking,
+  errorEmitter,
+  updateDocumentNonBlocking
 } from "@/firebase";
 import { collection, query, orderBy, doc } from "firebase/firestore";
 import type { SupportTicket, UserProfile } from "@/lib/types";
@@ -52,6 +52,8 @@ import { Badge } from "../ui/badge";
 import { useUserProfiles } from "@/hooks/useUserProfiles";
 import { useToast } from "@/hooks/use-toast";
 import { format, parseISO } from 'date-fns';
+
+type SupportTicketWithUser = SupportTicket & { userName?: string };
 
 export function SupportTickets() {
   const [sorting, setSorting] = React.useState<SortingState>([]);
@@ -69,11 +71,11 @@ export function SupportTickets() {
     return query(collection(firestore, "supportTickets"), orderBy("createdAt", "desc"));
   }, [firestore]);
 
-  const { data: tickets, isLoading } = useCollection<SupportTicket>(ticketsQuery);
-  const userIds = useMemoFirebase(() => tickets?.map((t) => t.userId) ?? [], [tickets]);
+  const { data: tickets, isLoading } = useCollection<SupportTicketWithUser>(ticketsQuery);
+  const userIds = React.useMemo(() => tickets?.map((t) => t.userId) ?? [], [tickets]);
   const { profiles, isLoading: profilesLoading } = useUserProfiles(userIds);
 
-  const ticketsWithUsers = useMemoFirebase(() => {
+  const ticketsWithUsers = React.useMemo(() => {
     return tickets?.map((ticket) => {
       const profile = profiles.find((p) => p.id === ticket.userId);
       return {
@@ -87,22 +89,22 @@ export function SupportTickets() {
     if(!firestore) return;
     const ticketRef = doc(firestore, 'supportTickets', ticketId);
     updateDocumentNonBlocking(ticketRef, { status })
-        .then(() => {
-            toast({
-                title: "Status Updated",
-                description: `Ticket status changed to ${status}.`
-            })
-        }).catch((e: any) => {
-            const permissionError = new FirestorePermissionError({
-                path: `supportTickets/${ticketId}`,
-                operation: 'update',
-                requestResourceData: { status }
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        })
+      .then(() => {
+          toast({
+              title: "Status Updated",
+              description: `Ticket status changed to ${status}.`
+          })
+      }).catch((e: any) => {
+          const permissionError = new FirestorePermissionError({
+              path: `supportTickets/${ticketId}`,
+              operation: 'update',
+              requestResourceData: { status }
+          });
+          errorEmitter.emit('permission-error', permissionError);
+      })
   }
 
-  const columns: ColumnDef<SupportTicket>[] = [
+  const columns: ColumnDef<SupportTicketWithUser>[] = [
     {
       id: "select",
       header: ({ table }) => (
@@ -195,7 +197,7 @@ export function SupportTickets() {
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
+getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     state: {
@@ -295,5 +297,3 @@ export function SupportTickets() {
     </div>
   );
 }
-
-    
