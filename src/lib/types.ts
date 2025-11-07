@@ -1,0 +1,32 @@
+// This file can be used to share types across client and server
+// Not super useful for this project as it stands but good practice
+
+export type TransactionHistory = {
+    id: string;
+    userId: string;
+    transactionType: 'investment' | 'withdrawal' | 'profit' | 'deposit';
+    amount: number;
+    transactionDate: string;
+    description: string;
+    status?: 'pending' | 'completed' | 'failed';
+};
+
+export type Investment = {
+    id: string;
+    userId: string;
+    planName: string;
+    amount: number;
+    investmentDate: string;
+    maturityDate: string;
+    roiRate: number;
+    status: 'active' | 'matured';
+};
+
+export type WithdrawalRequest = {
+    id: string;
+    userId: string;
+    amount: number;
+    requestDate: string;
+    status: 'pending' | 'approved' | 'rejected';
+    processedDate?: string;
+};

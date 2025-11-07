@@ -1,0 +1,392 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user in the XAFest application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "User's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "User's last name."
+        },
+        "phone": {
+          "type": "string",
+          "description": "User's phone number."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "User's date of birth.",
+          "format": "date"
+        },
+        "signupDate": {
+          "type": "string",
+          "description": "Date when the user signed up.",
+          "format": "date-time"
+        },
+        "isAdmin": {
+          "type": "boolean",
+          "description": "Indicates whether the user is an administrator."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "firstName",
+        "lastName",
+        "phone",
+        "dateOfBirth",
+        "signupDate",
+        "isAdmin"
+      ]
+    },
+    "Investment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Investment",
+      "type": "object",
+      "description": "Represents a user's investment in XAFest.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Investment entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Investment)"
+        },
+        "planName": {
+          "type": "string",
+          "description": "Name of the investment plan."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount invested by the user."
+        },
+        "investmentDate": {
+          "type": "string",
+          "description": "Date when the investment was made.",
+          "format": "date-time"
+        },
+        "maturityDate": {
+          "type": "string",
+          "description": "Date when the investment matures.",
+          "format": "date-time"
+        },
+        "roiRate": {
+          "type": "number",
+          "description": "The ROI rate applicable to the investment at the time of investment."
+        },
+        "status": {
+            "type": "string",
+            "description": "Status of the investment (e.g., active, matured).",
+            "enum": ["active", "matured"]
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "planName",
+        "amount",
+        "investmentDate",
+        "maturityDate",
+        "roiRate",
+        "status"
+      ]
+    },
+    "WithdrawalRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "WithdrawalRequest",
+      "type": "object",
+      "description": "Represents a user's withdrawal request.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the WithdrawalRequest entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N WithdrawalRequest)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount requested for withdrawal."
+        },
+        "requestDate": {
+          "type": "string",
+          "description": "Date when the withdrawal request was made.",
+          "format": "date-time"
+        },
+        "processedDate": {
+          "type": "string",
+          "description": "Date when the withdrawal request was processed.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the withdrawal request (e.g., pending, approved, rejected)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "amount",
+        "requestDate",
+        "status"
+      ]
+    },
+    "TransactionHistory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TransactionHistory",
+      "type": "object",
+      "description": "Represents a transaction record for investments or withdrawals.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TransactionHistory entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N TransactionHistory)"
+        },
+        "transactionType": {
+          "type": "string",
+          "description": "Type of transaction (e.g., investment, withdrawal, profit distribution, deposit)."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount involved in the transaction."
+        },
+        "transactionDate": {
+          "type": "string",
+          "description": "Date when the transaction occurred.",
+          "format": "date-time"
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the transaction."
+        },
+         "status": {
+          "type": "string",
+          "description": "Status of the transaction (e.g., pending, completed, failed)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "transactionType",
+        "amount",
+        "transactionDate",
+        "description"
+      ]
+    },
+    "InvestmentPlan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InvestmentPlan",
+      "type": "object",
+      "description": "Represents an available investment plan.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the InvestmentPlan entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the investment plan."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the investment plan."
+        },
+        "investmentAmount": {
+          "type": "number",
+          "description": "The required amount to invest in this plan."
+        },
+        "rewardAmount": {
+          "type": "number",
+          "description": "The total amount returned at the end of the term."
+        },
+        "durationDays": {
+          "type": "number",
+          "description": "The duration of the investment in days."
+        },
+        "dailyRoi": {
+            "type": "number",
+            "description": "Calculated daily return on investment percentage."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "investmentAmount",
+        "rewardAmount",
+        "durationDays",
+        "dailyRoi"
+      ]
+    },
+     "Deposit": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Deposit",
+      "type": "object",
+      "description": "Represents a user's deposit transaction.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Deposit entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Deposit)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount deposited by the user."
+        },
+        "depositDate": {
+          "type": "string",
+          "description": "Date when the deposit was made.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the deposit (e.g., pending, completed, failed)."
+        }
+      },
+      "required": ["id", "userId", "amount", "depositDate", "status"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Path-based ownership ensures that only the user with the matching 'userId' can access their own document.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/investments/{investmentId}",
+        "definition": {
+          "entityName": "Investment",
+          "schema": {
+            "$ref": "#/backend/entities/Investment"
+          },
+          "description": "Stores investment documents owned by a specific user. Continues the path-based ownership model.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "investmentId",
+              "description": "The unique identifier of the investment."
+            }
+          ]
+        }
+      },
+       {
+        "path": "/users/{userId}/deposits/{depositId}",
+        "definition": {
+          "entityName": "Deposit",
+          "schema": { "$ref": "#/backend/entities/Deposit" },
+          "description": "Stores deposit records for a specific user.",
+           "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "depositId",
+              "description": "The unique identifier of the deposit."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/withdrawalRequests/{withdrawalRequestId}",
+        "definition": {
+          "entityName": "WithdrawalRequest",
+          "schema": {
+            "$ref": "#/backend/entities/WithdrawalRequest"
+          },
+          "description": "Stores withdrawal requests submitted by a user. Follows the path-based ownership pattern.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "withdrawalRequestId",
+              "description": "The unique identifier of the withdrawal request."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/transactionHistory/{transactionHistoryId}",
+        "definition": {
+          "entityName": "TransactionHistory",
+          "schema": {
+            "$ref": "#/backend/entities/TransactionHistory"
+          },
+          "description": "Stores transaction history records for a specific user, maintaining the path-based ownership.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "transactionHistoryId",
+              "description": "The unique identifier of the transaction history entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Documents in this collection denote admin privileges. Existence of a document for a given 'userId' grants admin access. Follows the Existence over Content approach.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, in accordance with the design principles outlined. Authorization Independence is achieved through a combination of path-based ownership and membership maps, removing the need for `get()` calls in security rules. Structural Segregation is implemented by placing different types of data (e.g., user data, investment data) into separate collections, each with its own security posture.\n\n*   `/users/{userId}`: This collection stores user profiles. It uses path-based ownership, meaning that only the user with the matching `userId` can access their own document. This simplifies security rules and makes them more efficient.\n*   `/users/{userId}/investments/{investmentId}`: Stores investment documents owned by a specific user. This continues the path-based ownership model.\n*   `/users/{userId}/withdrawalRequests/{withdrawalRequestId}`: Stores withdrawal requests submitted by a user. This follows the same path-based ownership pattern.\n*   `/users/{userId}/transactionHistory/{transactionHistoryId}`: Stores transaction history records for a specific user, maintaining the path-based ownership.\n*   `/roles_admin/{userId}`: Documents in this collection denote admin privileges. Existence of a document for a given `userId` grants admin access. This follows the Existence over Content approach.\n\nThis design supports the required QAPs (Rules are not Filters) by using structural segregation to guarantee that a `list` operation on any of these collections only returns data that the user is authorized to access. For example, listing investments under `/users/{userId}/investments` will only return investments owned by that user. The `/roles_admin` collection facilitates secure access to admin-only functions by checking for the existence of a document matching the user's ID. Authorization Independence is ensured since authorization checks only rely on the `request.auth.uid` and the document path, without requiring any `get()` calls to parent documents."
+  }
+}
