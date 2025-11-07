@@ -14,8 +14,10 @@ export function WithdrawForm() {
     const { toast } = useToast();
     const [isWithdrawalDay, setIsWithdrawalDay] = useState(false);
     const [today, setToday] = useState(0);
+    const [isClient, setIsClient] = useState(false);
 
     useEffect(() => {
+        setIsClient(true);
         const currentDate = new Date();
         setToday(currentDate.getDate());
         setIsWithdrawalDay(currentDate.getDate() === WITHDRAWAL_DAY);
@@ -29,7 +31,7 @@ export function WithdrawForm() {
         });
     }
 
-    if (typeof window === 'undefined') {
+    if (!isClient) {
         return null;
     }
 
