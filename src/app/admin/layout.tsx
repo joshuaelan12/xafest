@@ -5,6 +5,7 @@ import {
   CircleUser,
   Landmark,
   LogOut,
+  ShieldQuestion,
   Users,
   Wallet,
 } from "lucide-react"
@@ -39,6 +40,7 @@ const navItems = [
   { href: "/admin/users", icon: Users, label: "Users" },
   { href: "/admin/deposits", icon: Wallet, label: "Deposits" },
   { href: "/admin/withdrawals", icon: Landmark, label: "Withdrawals" },
+  { href: "/admin/support", icon: ShieldQuestion, label: "Support" },
 ]
 
 export default function AdminLayout({
@@ -121,3 +123,5 @@ export default function AdminLayout({
     </SidebarProvider>
   )
 }
+
+    

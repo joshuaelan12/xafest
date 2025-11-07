@@ -316,7 +316,24 @@
         "signupDate",
         "bonusAwarded"
       ]
-    }
+    },
+    "SupportTicket": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "SupportTicket",
+        "type": "object",
+        "description": "Represents a support ticket submitted by a user.",
+        "properties": {
+          "id": { "type": "string", "description": "Unique identifier for the support ticket." },
+          "userId": { "type": "string", "description": "ID of the user who submitted the ticket." },
+          "email": { "type": "string", "description": "Email of the user at the time of submission.", "format": "email" },
+          "subject": { "type": "string", "description": "Subject of the support ticket." },
+          "category": { "type": "string", "description": "Category of the support issue." },
+          "message": { "type": "string", "description": "The user's support message." },
+          "createdAt": { "type": "string", "description": "Timestamp when the ticket was created.", "format": "date-time" },
+          "status": { "type": "string", "description": "Status of the ticket (e.g., open, closed, in-progress)." }
+        },
+        "required": ["id", "userId", "email", "subject", "category", "message", "createdAt", "status"]
+      }
   },
   "auth": {
     "providers": [
@@ -455,8 +472,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/supportTickets/{ticketId}",
+        "definition": {
+          "entityName": "SupportTicket",
+          "schema": { "$ref": "#/backend/entities/SupportTicket" },
+          "description": "Stores all support tickets submitted by users. Admins have full access.",
+          "params": [
+            {
+              "name": "ticketId",
+              "description": "The unique identifier of the support ticket."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, in accordance with the design principles outlined. Authorization Independence is achieved through a combination of path-based ownership and membership maps, removing the need for `get()` calls in security rules. Structural Segregation is implemented by placing different types of data (e.g., user data, investment data) into separate collections, each with its own security posture.\n\n*   `/users/{userId}`: This collection stores user profiles. It uses path-based ownership, meaning that only the user with the matching `userId` can access their own document. This simplifies security rules and makes them more efficient.\n*   `/users/{userId}/investments/{investmentId}`: Stores investment documents owned by a specific user. This continues the path-based ownership model.\n*   `/users/{userId}/withdrawalRequests/{withdrawalRequestId}`: Stores withdrawal requests submitted by a user. This follows the same path-based ownership pattern.\n*   `/users/{userId}/transactionHistory/{transactionHistoryId}`: Stores transaction history records for a specific user, maintaining the path-based ownership.\n*   `/users/{userId}/referrals/{referralId}`: Stores records of users referred by the parent user.\n*   `/roles_admin/{userId}`: Documents in this collection denote admin privileges. Existence of a document for a given `userId` grants admin access. This follows the Existence over Content approach.\n\nThis design supports the required QAPs (Rules are not Filters) by using structural segregation to guarantee that a `list` operation on any of these collections only returns data that the user is authorized to access. For example, listing investments under `/users/{userId}/investments` will only return investments owned by that user. The `/roles_admin` collection facilitates secure access to admin-only functions by checking for the existence of a document matching the user's ID. Authorization Independence is ensured since authorization checks only rely on the `request.auth.uid` and the document path, without requiring any `get()` calls to parent documents."
+    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, in accordance with the design principles outlined. Authorization Independence is achieved through a combination of path-based ownership and membership maps, removing the need for `get()` calls in security rules. Structural Segregation is implemented by placing different types of data (e.g., user data, investment data) into separate collections, each with its own security posture.\n\n*   `/users/{userId}`: This collection stores user profiles. It uses path-based ownership, meaning that only the user with the matching `userId` can access their own document. This simplifies security rules and makes them more efficient.\n*   `/users/{userId}/investments/{investmentId}`: Stores investment documents owned by a specific user. This continues the path-based ownership model.\n*   `/users/{userId}/withdrawalRequests/{withdrawalRequestId}`: Stores withdrawal requests submitted by a user. This follows the same path-based ownership pattern.\n*   `/users/{userId}/transactionHistory/{transactionHistoryId}`: Stores transaction history records for a specific user, maintaining the path-based ownership.\n*   `/users/{userId}/referrals/{referralId}`: Stores records of users referred by the parent user.\n*   `/roles_admin/{userId}`: Documents in this collection denote admin privileges. Existence of a document for a given `userId` grants admin access. This follows the Existence over Content approach.\n*   `/supportTickets/{ticketId}`: A root collection for all support tickets. Users can create tickets, but only admins can read or modify them, ensuring user privacy and centralized management.\n\nThis design supports the required QAPs (Rules are not Filters) by using structural segregation to guarantee that a `list` operation on any of these collections only returns data that the user is authorized to access. For example, listing investments under `/users/{userId}/investments` will only return investments owned by that user. The `/roles_admin` collection facilitates secure access to admin-only functions by checking for the existence of a document matching the user's ID. Authorization Independence is ensured since authorization checks only rely on the `request.auth.uid` and the document path, without requiring any `get()` calls to parent documents."
   }
 }
+
+    

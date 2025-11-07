@@ -12,6 +12,7 @@
  * - `/users/{userId}/withdrawalRequests/{withdrawalRequestId}`: Stores withdrawal requests, accessible by the user, and readable by admins.
  * - `/users/{userId}/transactionHistory/{transactionHistoryId}`: Stores transaction history, accessible only by the user.
  * - `/roles_admin/{userId}`: Presence grants admin privileges; managed separately.
+ * - `/supportTickets/{ticketId}`: Stores user support tickets, creatable by users and manageable by admins.
  *
  * Key Security Decisions:
  * - User listing is generally disallowed to protect privacy. Admins can list users.
@@ -147,5 +148,21 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
       allow update: if false;
     }
+    
+    /**
+     * @description Controls access to support tickets.
+     * @path /supportTickets/{ticketId}
+     * @allow (create) - Any signed-in user can create a support ticket.
+     * @allow (get, list, update) - Only admins can read, list, and update tickets.
+     * @deny (delete) - Tickets should not be deleted for record-keeping.
+     * @principle Centralized ticket management for admins, open creation for users.
+     */
+    match /supportTickets/{ticketId} {
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow get, list, update: if isAdmin();
+      allow delete: if false;
+    }
   }
 }
+
+    

@@ -60,3 +60,17 @@ export type Referral = {
     signupDate: string;
     bonusAwarded: boolean;
 }
+
+export type SupportTicket = {
+    id: string;
+    userId: string;
+    email: string;
+    subject: string;
+    category: string;
+    message: string;
+    createdAt: string;
+    status: 'open' | 'in-progress' | 'closed';
+    userName?: string; 
+};
+
+    

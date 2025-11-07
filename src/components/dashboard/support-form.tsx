@@ -30,8 +30,9 @@ import {
 import { Textarea } from '../ui/textarea';
 import { Button } from '../ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
 import { Loader2, Send } from 'lucide-react';
+import { collection, doc } from 'firebase/firestore';
 
 const supportFormSchema = z.object({
   email: z.string().email(),
@@ -42,6 +43,7 @@ const supportFormSchema = z.object({
 
 export function SupportForm() {
   const { user } = useUser();
+  const firestore = useFirestore();
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof supportFormSchema>>({
@@ -55,15 +57,49 @@ export function SupportForm() {
   });
 
   async function onSubmit(values: z.infer<typeof supportFormSchema>) {
-    // In a real app, you would send this to a support backend or email service.
-    console.log(values);
+    if (!user || !firestore) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'You must be logged in to send a message.',
+      });
+      return;
+    }
 
-    toast({
-      title: 'Message Sent!',
-      description: "Thanks for reaching out. We'll get back to you shortly.",
-    });
-    form.reset();
-    form.setValue('email', user?.email || '');
+    try {
+      const ticketsRef = collection(firestore, 'supportTickets');
+      const newTicketRef = doc(ticketsRef);
+      
+      const ticketData = {
+        id: newTicketRef.id,
+        userId: user.uid,
+        ...values,
+        createdAt: new Date().toISOString(),
+        status: 'open',
+      };
+      
+      await addDocumentNonBlocking(ticketsRef, ticketData);
+      
+      toast({
+        title: 'Message Sent!',
+        description: "Thanks for reaching out. We'll get back to you shortly.",
+      });
+
+      form.reset({
+        email: user?.email || '',
+        subject: '',
+        category: 'general',
+        message: '',
+      });
+
+    } catch (error) {
+      console.error('Support ticket submission failed:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Submission Failed',
+        description: 'An unexpected error occurred. Please try again.',
+      });
+    }
   }
 
   return (
@@ -166,3 +202,5 @@ export function SupportForm() {
     </Card>
   );
 }
+
+    
