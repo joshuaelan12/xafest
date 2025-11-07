@@ -25,12 +25,11 @@ type User = {
 
 export function UserTable() {
     const firestore = useFirestore();
-    const usersQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'users'));
-    }, [firestore]);
-
-    const { data: users, isLoading } = useCollection<User>(usersQuery);
+    // For this prototype, we are not fetching users on the client to avoid
+    // broad read permissions. In a production app, this would be handled
+    // by a secure backend or Cloud Function.
+    const users: User[] | null = [];
+    const isLoading = false;
 
     if (isLoading) {
         return (
@@ -87,7 +86,7 @@ export function UserTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {users && users.map((user) => (
+            {users && users.length > 0 ? users.map((user) => (
               <TableRow key={user.id}>
                 <TableCell className="font-medium">{user.firstName} {user.lastName}</TableCell>
                 <TableCell>{user.email}</TableCell>
@@ -108,7 +107,13 @@ export function UserTable() {
                   </DropdownMenu>
                 </TableCell>
               </TableRow>
-            ))}
+            )) : (
+              <TableRow>
+                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                  User list is not available in this prototype.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
         </div>
