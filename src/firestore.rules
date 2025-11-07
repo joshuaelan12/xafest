@@ -85,9 +85,10 @@ service cloud.firestore {
       allow get, list, create: if isOwner(userId);
       allow update: if isAdmin();
       allow delete: if false;
-
-       // Admin access to collection group
-      allow list: if isAdmin();
+    }
+    
+    match /deposits/{depositId} {
+        allow list: if isAdmin();
     }
 
     /**
@@ -103,9 +104,10 @@ service cloud.firestore {
       allow create: if isOwner(userId) && request.resource.data.userId == userId;
       allow update: if (isOwner(userId) && request.resource.data.status == 'cancelled') || isAdmin();
       allow delete: if isOwner(userId);
-
-      // Admin access to collection group
-      allow list: if isAdmin();
+    }
+    
+    match /withdrawalRequests/{requestId} {
+        allow list: if isAdmin();
     }
 
     /**

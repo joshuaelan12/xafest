@@ -61,11 +61,19 @@ service cloud.firestore {
       allow delete: if false; // Deposits shouldn't be deleted
     }
 
+    match /deposits/{depositId} {
+      allow list: if isAdmin();
+    }
+
     match /users/{userId}/withdrawalRequests/{withdrawalRequestId} {
       allow get, list: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && request.resource.data.userId == userId;
       allow update: if (isOwner(userId) && request.resource.data.status == 'cancelled') || isAdmin();
       allow delete: if isOwner(userId);
+    }
+
+    match /withdrawalRequests/{requestId} {
+      allow list: if isAdmin();
     }
 
     match /users/{userId}/transactionHistory/{transactionHistoryId} {
