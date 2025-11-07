@@ -89,8 +89,7 @@ service cloud.firestore {
     
     match /supportTickets/{ticketId} {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow get, update: if isAdmin();
-      allow list: if isAdmin();
+      allow get, list, update: if isAdmin();
       allow delete: if false;
     }
   }
