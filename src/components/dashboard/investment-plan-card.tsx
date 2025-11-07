@@ -11,7 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "../ui/badge";
-import { Flame } from "lucide-react";
+import { Flame, Star } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type InvestmentPlan = {
     id: string;
@@ -25,9 +26,10 @@ type InvestmentPlan = {
 
 type InvestmentPlanCardProps = {
   plan: InvestmentPlan;
+  isSpecial?: boolean;
 };
 
-export function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
+export function InvestmentPlanCard({ plan, isSpecial = false }: InvestmentPlanCardProps) {
     const { toast } = useToast();
 
     const handleInvest = () => {
@@ -38,21 +40,21 @@ export function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
     }
 
   return (
-    <Card className="flex flex-col border-primary/50 shadow-lg">
+    <Card className={cn("flex flex-col border-primary/50 shadow-lg", isSpecial && "border-accent/50")}>
       <CardHeader>
         <div className="flex items-center justify-between">
             <CardTitle className="font-headline text-2xl">{plan.name}</CardTitle>
-            <Badge variant="default" className="bg-primary/10 text-primary border-primary/20">
-                <Flame className="w-3 h-3 mr-1" />
-                Popular
+            <Badge variant="default" className={cn("bg-primary/10 text-primary border-primary/20", isSpecial && "bg-accent/10 text-accent-foreground border-accent/20")}>
+                {isSpecial ? <Star className="w-3 h-3 mr-1" /> : <Flame className="w-3 h-3 mr-1" />}
+                {isSpecial ? "Special" : "Popular"}
             </Badge>
         </div>
         <CardDescription>{plan.description}</CardDescription>
       </CardHeader>
       <CardContent className="flex-grow space-y-4">
-        <div className="text-center p-6 rounded-lg bg-secondary/50">
+        <div className={cn("text-center p-6 rounded-lg bg-secondary/50", isSpecial && "bg-accent/10")}>
             <p className="text-sm text-muted-foreground">Investment Amount</p>
-            <p className="text-4xl font-bold text-primary">{plan.investmentAmount.toLocaleString()} XAF</p>
+            <p className={cn("text-4xl font-bold text-primary", isSpecial && "text-accent-foreground")}>{plan.investmentAmount.toLocaleString()} XAF</p>
         </div>
         <div className="grid grid-cols-2 gap-4 text-center">
             <div>
@@ -70,7 +72,7 @@ export function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
         </div>
       </CardContent>
       <CardFooter>
-        <Button className="w-full" onClick={handleInvest}>
+        <Button className={cn("w-full", isSpecial && "bg-accent text-accent-foreground hover:bg-accent/90")} onClick={handleInvest}>
             Invest Now
         </Button>
       </CardFooter>
