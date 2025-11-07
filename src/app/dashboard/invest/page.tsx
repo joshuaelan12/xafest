@@ -1,72 +1,53 @@
 import { InvestmentPlanCard } from "@/components/dashboard/investment-plan-card";
 import { PageHeader } from "@/components/shared/page-header";
 
-const starterPlan = {
-    id: 'plan_starter',
-    name: 'Starter Plan',
-    description: 'A great starting point for new investors. Fixed-term investment with a high return.',
-    investmentAmount: 5000,
-    rewardAmount: 45000, // 5000 * 9
-    durationDays: 30, 
-    dailyRoi: 0,
+const calculateDailyRoi = (investmentAmount: number, rewardAmount: number, durationDays: number) => {
+    const dailyReturn = (rewardAmount - investmentAmount) / durationDays;
+    return (dailyReturn / investmentAmount) * 100;
 };
-const dailyReturnStarter = (starterPlan.rewardAmount - starterPlan.investmentAmount) / starterPlan.durationDays;
-starterPlan.dailyRoi = (dailyReturnStarter / starterPlan.investmentAmount) * 100;
 
-const intermediatePlan = {
-    id: 'plan_intermediate',
-    name: 'Intermediate Plan',
-    description: 'A balanced plan for steady growth over a medium term.',
-    investmentAmount: 100000,
-    rewardAmount: 900000, // 100000 * 9
-    durationDays: 60,
-    dailyRoi: 0,
+const createPlan = (id: string, name: string, investmentAmount: number, durationDays: number, isSpecial = false, description?: string) => {
+    const rewardAmount = investmentAmount * 9;
+    return {
+        id,
+        name,
+        description: description || `Invest ${investmentAmount.toLocaleString()} XAF for ${durationDays} days and get a total reward of ${rewardAmount.toLocaleString()} XAF.`,
+        investmentAmount,
+        rewardAmount,
+        durationDays,
+        dailyRoi: calculateDailyRoi(investmentAmount, rewardAmount, durationDays),
+        isSpecial,
+    };
 };
-const dailyReturnIntermediate = (intermediatePlan.rewardAmount - intermediatePlan.investmentAmount) / intermediatePlan.durationDays;
-intermediatePlan.dailyRoi = (dailyReturnIntermediate / intermediatePlan.investmentAmount) * 100;
 
-const proPlan = {
-    id: 'plan_pro',
-    name: 'Pro Plan',
-    description: 'For serious investors looking for significant returns over a longer period.',
-    investmentAmount: 600000,
-    rewardAmount: 5400000, // 600000 * 9
-    durationDays: 90,
-    dailyRoi: 0,
-};
-const dailyReturnPro = (proPlan.rewardAmount - proPlan.investmentAmount) / proPlan.durationDays;
-proPlan.dailyRoi = (dailyReturnPro / proPlan.investmentAmount) * 100;
+// Tiered Durations
+const DURATION_30_DAYS = 30;
+const DURATION_60_DAYS = 60;
+const DURATION_90_DAYS = 90;
 
+const standardPlans = [
+    createPlan('plan_5k', 'Bronze Plan', 5000, DURATION_30_DAYS),
+    createPlan('plan_10k', 'Silver Plan', 10000, DURATION_30_DAYS),
+    createPlan('plan_30k', 'Gold Plan', 30000, DURATION_30_DAYS),
+];
 
-const christmasPlan = {
-    id: 'plan_christmas',
-    name: 'Christmas Plan',
-    description: 'Save up for the holiday season with this special festive plan.',
-    investmentAmount: 25000,
-    rewardAmount: 225000, // 25000 * 9
-    durationDays: 45,
-    dailyRoi: 0,
-    isSpecial: true,
-};
-const dailyReturnChristmas = (christmasPlan.rewardAmount - christmasPlan.investmentAmount) / christmasPlan.durationDays;
-christmasPlan.dailyRoi = (dailyReturnChristmas / christmasPlan.investmentAmount) * 100;
+const premiumPlans = [
+    createPlan('plan_60k', 'Platinum Plan', 60000, DURATION_60_DAYS),
+    createPlan('plan_100k', 'Emerald Plan', 100000, DURATION_60_DAYS),
+    createPlan('plan_150k', 'Ruby Plan', 150000, DURATION_60_DAYS),
+];
 
-const newYearPlan = {
-    id: 'plan_new_year',
-    name: 'New Year Plan',
-    description: 'Start the new year strong with this limited-time investment.',
-    investmentAmount: 30000,
-    rewardAmount: 270000, // 30000 * 9
-    durationDays: 50,
-    dailyRoi: 0,
-    isSpecial: true,
-};
-const dailyReturnNewYear = (newYearPlan.rewardAmount - newYearPlan.investmentAmount) / newYearPlan.durationDays;
-newYearPlan.dailyRoi = (dailyReturnNewYear / newYearPlan.investmentAmount) * 100;
+const vipPlans = [
+     createPlan('plan_300k', 'Diamond Plan', 300000, DURATION_90_DAYS),
+     createPlan('plan_600k', 'Crown Plan', 600000, DURATION_90_DAYS),
+     createPlan('plan_1m', 'Sovereign Plan', 1000000, DURATION_90_DAYS),
+];
 
 
-const standardPlans = [starterPlan, intermediatePlan, proPlan];
-const specialPlans = [christmasPlan, newYearPlan];
+const specialPlans = [
+    createPlan('plan_christmas', 'Christmas Special', 25000, 45, true, 'Save up for the holiday season with this special festive plan.'),
+    createPlan('plan_new_year', 'New Year Kickstart', 30000, 50, true, 'Start the new year strong with this limited-time investment.'),
+];
 
 
 export default function InvestPage() {
@@ -88,7 +69,25 @@ export default function InvestPage() {
                 </div>
 
                 <div>
-                    <h2 className="text-2xl font-bold font-headline mb-4">Special Plans</h2>
+                    <h2 className="text-2xl font-bold font-headline mt-8 mb-4">Premium Plans</h2>
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        {premiumPlans.map(plan => (
+                             <InvestmentPlanCard key={plan.id} plan={plan} />
+                        ))}
+                    </div>
+                </div>
+
+                <div>
+                    <h2 className="text-2xl font-bold font-headline mt-8 mb-4">VIP Plans</h2>
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        {vipPlans.map(plan => (
+                             <InvestmentPlanCard key={plan.id} plan={plan} />
+                        ))}
+                    </div>
+                </div>
+
+                <div>
+                    <h2 className="text-2xl font-bold font-headline mt-8 mb-4">Special Plans</h2>
                     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                         {specialPlans.map(plan => (
                              <InvestmentPlanCard key={plan.id} plan={plan} isSpecial />
