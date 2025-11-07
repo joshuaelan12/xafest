@@ -13,7 +13,7 @@ import { Button } from "../ui/button";
 import { Badge } from '../ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { CheckCircle2, XCircle } from 'lucide-react';
-import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from "@/firebase";
 import { collectionGroup, query, where, doc, writeBatch, getDocs, collection } from "firebase/firestore";
 import type { WithdrawalRequest } from "@/lib/types";
 import { Skeleton } from "../ui/skeleton";
@@ -53,14 +53,13 @@ export function WithdrawalRequests() {
 
         const batch = writeBatch(firestore);
 
-        // Update the withdrawal request status
         const requestRef = doc(firestore, `users/${request.userId}/withdrawalRequests/${request.id}`);
-        batch.update(requestRef, { status: action, processedDate: new Date().toISOString() });
+        const updateData = { status: action, processedDate: new Date().toISOString() };
+        batch.update(requestRef, updateData);
 
-        // If approved, create a transaction history record
         if (action === 'approved') {
             const transactionRef = doc(collection(firestore, `users/${request.userId}/transactionHistory`));
-            batch.set(transactionRef, {
+            const transactionData = {
                 id: transactionRef.id,
                 userId: request.userId,
                 transactionType: 'withdrawal',
@@ -68,23 +67,25 @@ export function WithdrawalRequests() {
                 transactionDate: new Date().toISOString(),
                 description: 'Withdrawal processed',
                 status: 'completed'
-            });
+            };
+            batch.set(transactionRef, transactionData);
         }
         
-        try {
-            await batch.commit();
-            toast({
-                title: `Request ${action}`,
-                description: `The withdrawal request has been successfully ${action}.`,
+        batch.commit()
+            .then(() => {
+                toast({
+                    title: `Request ${action}`,
+                    description: `The withdrawal request has been successfully ${action}.`,
+                });
+            })
+            .catch((error) => {
+                const permissionError = new FirestorePermissionError({
+                    path: `users/${request.userId}/withdrawalRequests/${request.id}`,
+                    operation: 'update',
+                    requestResourceData: updateData
+                });
+                errorEmitter.emit('permission-error', permissionError);
             });
-        } catch (error) {
-            console.error("Error processing withdrawal:", error);
-            toast({
-                variant: 'destructive',
-                title: 'Action Failed',
-                description: 'Could not update the request status. Please try again.',
-            });
-        }
     };
 
     if (isLoading || profilesLoading) {

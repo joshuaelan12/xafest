@@ -17,7 +17,8 @@ import {
   useFirestore,
   useCollection,
   useMemoFirebase,
-  updateDocumentNonBlocking,
+  errorEmitter,
+  FirestorePermissionError,
 } from '@/firebase';
 import {
   collectionGroup,
@@ -25,6 +26,8 @@ import {
   where,
   doc,
   writeBatch,
+  getDocs,
+  collection,
 } from 'firebase/firestore';
 import type { Deposit } from '@/lib/types';
 import { Skeleton } from '../ui/skeleton';
@@ -73,44 +76,43 @@ export function DepositRequests() {
 
     const batch = writeBatch(firestore);
 
-    // Update the deposit request status
     const depositRef = doc(
       firestore,
       `users/${request.userId}/deposits/${request.id}`
     );
     batch.update(depositRef, { status: action });
-
-    // Find and update the corresponding transaction history record
+    
     const transactionQuery = query(
       collection(firestore, `users/${request.userId}/transactionHistory`),
       where('transactionType', '==', 'deposit'),
       where('transactionDate', '==', request.depositDate)
     );
-
-    try {
-        const transactionSnapshot = await getDocs(transactionQuery);
-        if (!transactionSnapshot.empty) {
-            const transactionDoc = transactionSnapshot.docs[0];
-            const transactionRef = doc(firestore, `users/${request.userId}/transactionHistory/${transactionDoc.id}`);
-            batch.update(transactionRef, { 
-                status: action,
-                description: action === 'completed' ? 'Deposit completed' : 'Deposit failed'
-            });
-        }
-
-      await batch.commit();
-      toast({
-        title: `Request ${action}`,
-        description: `The deposit request has been successfully updated to ${action}.`,
-      });
-    } catch (error) {
-      console.error('Error processing deposit:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Action Failed',
-        description: 'Could not update the request status. Please try again.',
-      });
+    
+    const transactionSnapshot = await getDocs(transactionQuery);
+    if (!transactionSnapshot.empty) {
+        const transactionDoc = transactionSnapshot.docs[0];
+        const transactionRef = doc(firestore, `users/${request.userId}/transactionHistory/${transactionDoc.id}`);
+        batch.update(transactionRef, { 
+            status: action,
+            description: action === 'completed' ? 'Deposit completed' : 'Deposit failed'
+        });
     }
+
+    batch.commit()
+      .then(() => {
+        toast({
+          title: `Request ${action}`,
+          description: `The deposit request has been successfully updated to ${action}.`,
+        });
+      })
+      .catch((error) => {
+        const permissionError = new FirestorePermissionError({
+          path: `users/${request.userId}/deposits/${request.id}`,
+          operation: 'update',
+          requestResourceData: { status: action },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
   };
 
   if (isLoading || profilesLoading) {
