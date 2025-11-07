@@ -54,13 +54,13 @@ function RoiCalculator() {
         <CardContent className="space-y-4">
             <div className="grid md:grid-cols-2 gap-4 items-end">
               <div className="grid gap-2">
-                <Label htmlFor="investment-amount">Investment Amount ($)</Label>
+                <Label htmlFor="investment-amount">Investment Amount (XAF)</Label>
                 <Input id="investment-amount" type="number" value={amount} onChange={handleAmountChange} min="100" />
               </div>
               <div className="flex items-center gap-4">
                 <div className="flex-1 text-center p-4 rounded-lg bg-secondary">
                   <p className="text-sm text-muted-foreground">Potential Monthly ROI</p>
-                  <p className="text-2xl font-bold text-primary">${potentialReturn}</p>
+                  <p className="text-2xl font-bold text-primary">{potentialReturn} XAF</p>
                 </div>
               </div>
             </div>
@@ -75,19 +75,19 @@ export function Overview() {
       <StatCard 
         icon={Wallet}
         title="Total Investment"
-        value={`$${mockStats.totalInvestment.toLocaleString()}`}
+        value={`${mockStats.totalInvestment.toLocaleString()} XAF`}
         description="Amount currently invested."
       />
       <StatCard 
         icon={TrendingUp}
         title="Total Profit"
-        value={`$${mockStats.totalProfit.toLocaleString()}`}
+        value={`${mockStats.totalProfit.toLocaleString()} XAF`}
         description="Lifetime earnings."
       />
       <StatCard 
         icon={DollarSign}
         title="Pending Withdrawals"
-        value={`$${mockStats.pendingWithdrawals.toLocaleString()}`}
+        value={`${mockStats.pendingWithdrawals.toLocaleString()} XAF`}
         description="Awaiting processing."
       />
       <StatCard 

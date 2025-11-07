@@ -153,7 +153,7 @@ export function SignupForm() {
         <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
                 <Label htmlFor="phone">Phone Number</Label>
-                <Input id="phone" type="tel" placeholder="+1 234 567 890" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <Input id="phone" type="tel" placeholder="+237 6XX XXX XXX" required value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="date-of-birth">Date of Birth</Label>
@@ -170,5 +170,3 @@ export function SignupForm() {
       </form>
     );
   }
-
-    

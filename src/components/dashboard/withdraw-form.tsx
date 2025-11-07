@@ -51,8 +51,8 @@ export function WithdrawForm() {
                         </Alert>
                     )}
                     <div className="space-y-2">
-                        <Label htmlFor="amount">Amount</Label>
-                        <Input id="amount" type="number" placeholder="500.00" min="1" disabled={!isWithdrawalDay} />
+                        <Label htmlFor="amount">Amount (XAF)</Label>
+                        <Input id="amount" type="number" placeholder="50000" min="1" disabled={!isWithdrawalDay} />
                     </div>
                 </CardContent>
                 <CardFooter>

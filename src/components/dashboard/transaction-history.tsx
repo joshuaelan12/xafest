@@ -55,7 +55,7 @@ export function TransactionHistory() {
                 <TableCell>
                   <div className={cn("font-medium", getTypeColor(transaction.type))}>{transaction.type}</div>
                 </TableCell>
-                <TableCell>${transaction.amount.toLocaleString()}</TableCell>
+                <TableCell>{transaction.amount.toLocaleString()} XAF</TableCell>
                 <TableCell>{new Date(transaction.date).toLocaleDateString()}</TableCell>
                 <TableCell className="text-right">
                   <Badge variant={getStatusVariant(transaction.status)}>{transaction.status}</Badge>

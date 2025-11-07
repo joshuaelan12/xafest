@@ -48,7 +48,7 @@ export function WithdrawalRequests() {
             {requests.map((request) => (
               <TableRow key={request.id}>
                 <TableCell className="font-medium">{request.userName}</TableCell>
-                <TableCell>${request.amount.toLocaleString()}</TableCell>
+                <TableCell>{request.amount.toLocaleString()} XAF</TableCell>
                 <TableCell>{new Date(request.date).toLocaleDateString()}</TableCell>
                 <TableCell>
                     <Badge variant={request.status === 'Pending' ? 'secondary' : request.status === 'Approved' ? 'default' : 'destructive'}>

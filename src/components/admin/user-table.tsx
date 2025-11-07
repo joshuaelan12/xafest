@@ -37,8 +37,8 @@ export function UserTable() {
               <TableRow key={user.id}>
                 <TableCell className="font-medium">{user.name}</TableCell>
                 <TableCell>{user.email}</TableCell>
-                <TableCell>${user.totalInvested.toLocaleString()}</TableCell>
-                <TableCell>${user.totalProfit.toLocaleString()}</TableCell>
+                <TableCell>{user.totalInvested.toLocaleString()} XAF</TableCell>
+                <TableCell>{user.totalProfit.toLocaleString()} XAF</TableCell>
                 <TableCell>{new Date(user.memberSince).toLocaleDateString()}</TableCell>
                 <TableCell>
                   <DropdownMenu>

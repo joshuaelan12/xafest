@@ -39,7 +39,7 @@ export function InvestmentCard({ investment }: InvestmentCardProps) {
         </div>
         <div className="flex justify-between items-baseline mt-2">
             <div className="text-sm text-muted-foreground">Min. Investment</div>
-            <div className="font-semibold">${investment.minInvestment.toLocaleString()}</div>
+            <div className="font-semibold">{investment.minInvestment.toLocaleString()} XAF</div>
         </div>
       </CardContent>
       <CardFooter>

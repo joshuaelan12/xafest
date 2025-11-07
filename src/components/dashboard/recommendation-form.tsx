@@ -58,12 +58,12 @@ export function RecommendationForm() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="investmentAmount">Investment Amount ($)</Label>
+              <Label htmlFor="investmentAmount">Investment Amount (XAF)</Label>
               <Input
                 id="investmentAmount"
                 name="investmentAmount"
                 type="number"
-                placeholder="5000"
+                placeholder="500000"
                 required
               />
             </div>
