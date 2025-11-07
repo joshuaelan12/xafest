@@ -122,6 +122,19 @@ service cloud.firestore {
     }
 
     /**
+     * @description Controls access to referral documents for a specific user.
+     * @path /users/{userId}/referrals/{referralId}
+     * @allow (get, list) - A user can read their own referral records.
+     * @allow (create) - A user can create a referral record in another user's subcollection.
+     * @principle User ownership for reads, broader access for writes during signup.
+     */
+    match /users/{userId}/referrals/{referralId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isSignedIn(); // Allow any signed-in user to create a referral document (during another user's signup)
+        allow update, delete: if isAdmin(); // Only admins can modify or delete referrals
+    }
+
+    /**
      * @description Controls admin privileges.
      * @path /roles_admin/{userId}
      * @allow (get) - Any authenticated user can check if they are an admin.

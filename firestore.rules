@@ -8,12 +8,14 @@
  * Data Structure:
  * - `/users/{userId}`: Stores user profiles, accessible only by the user themselves.
  * - `/users/{userId}/investments/{investmentId}`: Stores investment data, accessible only by the user.
- * - `/users/{userId}/withdrawalRequests/{withdrawalRequestId}`: Stores withdrawal requests, accessible only by the user.
+ * - `/users/{userId}/deposits/{depositId}`: Stores deposit records, accessible by the user and admins.
+ * - `/users/{userId}/withdrawalRequests/{withdrawalRequestId}`: Stores withdrawal requests, accessible by the user, and readable by admins.
  * - `/users/{userId}/transactionHistory/{transactionHistoryId}`: Stores transaction history, accessible only by the user.
+ * - `/users/{userId}/referrals/{referralId}`: Stores referral records for a user.
  * - `/roles_admin/{userId}`: Presence grants admin privileges; managed separately.
  *
  * Key Security Decisions:
- * - User listing is generally disallowed to protect privacy.
+ * - User listing is generally disallowed to protect privacy. Admins can list users.
  * - Administrative privileges are checked by verifying the existence of a document in `/roles_admin/{userId}`.
  * - Data validation is relaxed during the prototyping phase to allow rapid iteration, focusing on ownership and relational integrity checks.
  *
@@ -24,145 +26,65 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Controls access to user profile documents.
-     * @path /users/{userId}
-     * @allow (create) - Authenticated user can create their own profile if the userId matches their auth.uid.
-     * @allow (get, update, delete) - Authenticated user can access (get, update, delete) their own profile if the userId matches their auth.uid.
-     * @deny (create) - Unauthenticated user cannot create any profile.
-     * @deny (get, update, delete) - Authenticated user cannot access (get, update, delete) another user's profile.
-     * @principle Enforces document ownership for all operations.
-     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    function isAdmin() {
+        return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if false; // User listing is not permitted.
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
     }
 
-    /**
-     * @description Controls access to investment documents for a specific user.
-     * @path /users/{userId}/investments/{investmentId}
-     * @allow (create) - Authenticated user can create an investment under their own profile.
-     * @allow (get, update, delete) - Authenticated user can access (get, update, delete) their own investments.
-     * @deny (create) - Unauthenticated user cannot create any investment.
-     * @deny (get, update, delete) - Authenticated user cannot access (get, update, delete) another user's investments.
-     * @principle Enforces document ownership for all operations.
-     */
     match /users/{userId}/investments/{investmentId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
+      allow get, list, create, update, delete: if isOwner(userId);
     }
 
-    /**
-     * @description Controls access to withdrawal request documents for a specific user.
-     * @path /users/{userId}/withdrawalRequests/{withdrawalRequestId}
-     * @allow (create) - Authenticated user can create a withdrawal request under their own profile.
-     * @allow (get, update, delete) - Authenticated user can access (get, update, delete) their own withdrawal requests.
-     * @deny (create) - Unauthenticated user cannot create any withdrawal request.
-     * @deny (get, update, delete) - Authenticated user cannot access (get, update, delete) another user's withdrawal requests.
-     * @principle Enforces document ownership for all operations.
-     */
+    match /users/{userId}/deposits/{depositId} {
+      allow get, list, create: if isOwner(userId);
+      allow update: if isAdmin();
+      allow delete: if false; // Deposits shouldn't be deleted
+    }
+
     match /users/{userId}/withdrawalRequests/{withdrawalRequestId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
+      allow get, list: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
+      allow update: if (isOwner(userId) && request.resource.data.status == 'cancelled') || isAdmin();
+      allow delete: if isOwner(userId);
     }
 
-    /**
-     * @description Controls access to transaction history documents for a specific user.
-     * @path /users/{userId}/transactionHistory/{transactionHistoryId}
-     * @allow (create) - Authenticated user can create a transaction history entry under their own profile.
-     * @allow (get, update, delete) - Authenticated user can access (get, update, delete) their own transaction history.
-     * @deny (create) - Unauthenticated user cannot create any transaction history.
-     * @deny (get, update, delete) - Authenticated user cannot access (get, update, delete) another user's transaction history.
-     * @principle Enforces document ownership for all operations.
-     */
     match /users/{userId}/transactionHistory/{transactionHistoryId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
+      allow get, list: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
+      allow update: if isAdmin(); // To update status from pending
+      allow delete: if false; // Transactions should be immutable
     }
 
-    /**
-     * @description Controls admin privileges based on the existence of a document in this collection.
-     * @path /roles_admin/{userId}
-     * @allow (create) - Only an existing admin can create new admin roles (implementation pending - TODO).
-     * @allow (get) - Any authenticated user can check if they are an admin.
-     * @allow (delete) - Only an existing admin can revoke admin roles (implementation pending - TODO).
-     * @deny (create, update, delete) - Non-admins cannot grant or revoke admin privileges.
-     * @principle Grants admin access based on document existence; ownership not enforced.
-     */
+    match /users/{userId}/referrals/{referralId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isSignedIn(); // Allow any signed-in user to create a referral document (during another user's signup)
+        allow update, delete: if isAdmin(); // Only admins can modify or delete referrals
+    }
+
     match /roles_admin/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isAdmin() {
-        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-      }
-
       allow get: if isSignedIn();
-      allow list: if false; // Listing admin roles is not permitted.
-      allow create: if isAdmin(); // TODO: Implement secure admin role creation.
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
       allow update: if false;
-      allow delete: if isAdmin() && resource != null; // Only allow deleting existing documents
     }
   }
 }
