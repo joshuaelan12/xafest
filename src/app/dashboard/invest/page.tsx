@@ -6,7 +6,7 @@ const starterPlan = {
     name: 'Starter Plan',
     description: 'A great starting point for new investors. Fixed-term investment with a high return.',
     investmentAmount: 5000,
-    rewardAmount: 45000,
+    rewardAmount: 45000, // 5000 * 9
     durationDays: 30, 
     dailyRoi: 0,
 };
@@ -18,7 +18,7 @@ const intermediatePlan = {
     name: 'Intermediate Plan',
     description: 'A balanced plan for steady growth over a medium term.',
     investmentAmount: 100000,
-    rewardAmount: 250000,
+    rewardAmount: 900000, // 100000 * 9
     durationDays: 60,
     dailyRoi: 0,
 };
@@ -30,7 +30,7 @@ const proPlan = {
     name: 'Pro Plan',
     description: 'For serious investors looking for significant returns over a longer period.',
     investmentAmount: 600000,
-    rewardAmount: 1500000,
+    rewardAmount: 5400000, // 600000 * 9
     durationDays: 90,
     dailyRoi: 0,
 };
@@ -43,7 +43,7 @@ const christmasPlan = {
     name: 'Christmas Plan',
     description: 'Save up for the holiday season with this special festive plan.',
     investmentAmount: 25000,
-    rewardAmount: 75000,
+    rewardAmount: 225000, // 25000 * 9
     durationDays: 45,
     dailyRoi: 0,
     isSpecial: true,
@@ -56,7 +56,7 @@ const newYearPlan = {
     name: 'New Year Plan',
     description: 'Start the new year strong with this limited-time investment.',
     investmentAmount: 30000,
-    rewardAmount: 90000,
+    rewardAmount: 270000, // 30000 * 9
     durationDays: 50,
     dailyRoi: 0,
     isSpecial: true,
