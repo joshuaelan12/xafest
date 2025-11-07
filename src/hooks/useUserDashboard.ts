@@ -12,7 +12,10 @@ export function useUserDashboard() {
 
     const investmentsQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
-        return collection(firestore, `users/${user.uid}/investments`);
+        return query(
+            collection(firestore, `users/${user.uid}/investments`),
+            where("status", "==", "active")
+        );
     }, [user, firestore]);
 
     const withdrawalsQuery = useMemoFirebase(() => {
@@ -34,10 +37,24 @@ export function useUserDashboard() {
 
     const stats = useMemo(() => {
         const totalInvestment = investments?.reduce((acc, inv) => acc + inv.amount, 0) ?? 0;
+        
         const pendingWithdrawals = withdrawals?.reduce((acc, w) => acc + w.amount, 0) ?? 0;
+        
         const totalProfit = transactions
             ?.filter(t => t.transactionType === 'profit' && t.status === 'completed')
             .reduce((acc, t) => acc + t.amount, 0) ?? 0;
+
+        const accountBalance = transactions?.reduce((acc, t) => {
+            if (t.status === 'completed') {
+                if (t.transactionType === 'deposit' || t.transactionType === 'profit') {
+                    return acc + t.amount;
+                }
+                if (t.transactionType === 'investment' || t.transactionType === 'withdrawal') {
+                    return acc - t.amount;
+                }
+            }
+            return acc;
+        }, 0) ?? 0;
 
         // Mock ROI for now as it's complex to calculate from this data
         const monthlyRoi = 5.5; 
@@ -46,7 +63,8 @@ export function useUserDashboard() {
             totalInvestment,
             totalProfit,
             pendingWithdrawals,
-            monthlyRoi
+            monthlyRoi,
+            accountBalance,
         };
     }, [investments, withdrawals, transactions]);
 

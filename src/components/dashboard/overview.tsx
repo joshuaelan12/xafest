@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { DollarSign, Percent, TrendingUp, Wallet } from "lucide-react";
+import { DollarSign, Percent, TrendingUp, Wallet, Coins } from "lucide-react";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { useUserDashboard } from "@/hooks/useUserDashboard";
@@ -79,6 +79,13 @@ export function Overview() {
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       <StatCard 
+        icon={Coins}
+        title="Account Balance"
+        value={`${stats.accountBalance.toLocaleString()} XAF`}
+        description="Your available funds."
+        isLoading={isLoading}
+      />
+      <StatCard 
         icon={Wallet}
         title="Total Investment"
         value={`${stats.totalInvestment.toLocaleString()} XAF`}
@@ -97,13 +104,6 @@ export function Overview() {
         title="Pending Withdrawals"
         value={`${stats.pendingWithdrawals.toLocaleString()} XAF`}
         description="Awaiting processing."
-        isLoading={isLoading}
-      />
-      <StatCard 
-        icon={Percent}
-        title="Avg. Monthly ROI"
-        value={`${stats.monthlyRoi}%`}
-        description="Based on last month's performance."
         isLoading={isLoading}
       />
        <RoiCalculator monthlyRoi={stats.monthlyRoi} />
