@@ -8,7 +8,6 @@ import {
   Home,
   Landmark,
   LogOut,
-  PanelLeft,
 } from "lucide-react"
 
 import {
@@ -33,9 +32,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Logo } from "@/components/logo"
-import { mockUser } from "@/lib/data"
+import { useAuth, useUser } from "@/firebase"
+import { signOut } from "firebase/auth"
 
 const navItems = [
   { href: "/dashboard", icon: Home, label: "Dashboard" },
@@ -51,6 +50,13 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname()
   const router = useRouter();
+  const { user } = useUser();
+  const auth = useAuth();
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push("/");
+  }
 
   return (
     <SidebarProvider>
@@ -66,15 +72,16 @@ export default function DashboardLayout({
             <SidebarMenu>
               {navItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                  <Link href={item.href}>
                     <SidebarMenuButton
+                      asChild
                       isActive={pathname === item.href}
                       tooltip={item.label}
                     >
-                      <item.icon />
-                      <span>{item.label}</span>
+                      <Link href={item.href}>
+                        <item.icon />
+                        <span>{item.label}</span>
+                      </Link>
                     </SidebarMenuButton>
-                  </Link>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -83,7 +90,7 @@ export default function DashboardLayout({
         <SidebarFooter>
            <SidebarMenu>
             <SidebarMenuItem>
-                <SidebarMenuButton onClick={() => router.push("/")} tooltip="Logout">
+                <SidebarMenuButton onClick={handleLogout} tooltip="Logout">
                     <LogOut />
                     <span>Logout</span>
                 </SidebarMenuButton>
@@ -105,12 +112,12 @@ export default function DashboardLayout({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>{mockUser.name}</DropdownMenuLabel>
+              <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem>Settings</DropdownMenuItem>
               <DropdownMenuItem>Support</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => router.push("/")}>Logout</DropdownMenuItem>
+              <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>

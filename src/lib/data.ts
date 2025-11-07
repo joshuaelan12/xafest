@@ -63,3 +63,8 @@ export const mockInvestments: Investment[] = [
     { id: 'inv2', name: 'XAF Stable Yield', description: 'Lower-risk fund with stable, consistent returns.', minInvestment: 500, apy: 7.2 },
     { id: 'inv3', name: 'XAF Tech Innovators', description: 'Invest in the next generation of technology.', minInvestment: 2500, apy: 18.0 },
 ]
+
+export const adminUser = {
+  email: "admin@xafest.com",
+  password: "adminpassword"
+}

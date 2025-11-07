@@ -5,21 +5,34 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth, useUser } from "@/firebase";
+import { 
+  initiateEmailSignIn,
+  initiateEmailSignUp,
+} from "@/firebase/non-blocking-login";
+import React, { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 export function LoginForm() {
   const router = useRouter();
+  const auth = useAuth();
+  const { toast } = useToast();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>, role: "user" | "admin") => {
+  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (role === "user") {
-      router.push("/dashboard");
-    } else {
+    if (email === "admin@xafest.com") {
+      initiateEmailSignIn(auth, email, password);
       router.push("/admin");
+    } else {
+      initiateEmailSignIn(auth, email, password);
+      router.push("/dashboard");
     }
   };
 
   return (
-    <form onSubmit={(e) => handleLogin(e, "user")} className="grid gap-4">
+    <form onSubmit={handleLogin} className="grid gap-4">
       <div className="grid gap-2">
         <Label htmlFor="email">Email</Label>
         <Input
@@ -27,7 +40,8 @@ export function LoginForm() {
           type="email"
           placeholder="m@example.com"
           required
-          defaultValue="alex.morgan@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
         />
       </div>
       <div className="grid gap-2">
@@ -40,21 +54,10 @@ export function LoginForm() {
             Forgot your password?
           </Link>
         </div>
-        <Input id="password" type="password" required defaultValue="password" />
+        <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
       <Button type="submit" className="w-full">
-        Login as User
-      </Button>
-      {/* A bit of a hack to allow admin login from the same form */}
-      <Button
-        variant="outline"
-        className="w-full"
-        onClick={(e) => {
-          e.preventDefault();
-          router.push("/admin");
-        }}
-      >
-        Login as Admin
+        Login
       </Button>
     </form>
   );
@@ -63,12 +66,27 @@ export function LoginForm() {
 
 export function SignupForm() {
     const router = useRouter();
+    const auth = useAuth();
+    const { toast } = useToast();
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
   
     const handleSignup = (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
-      // In a real app, you'd handle form submission here.
-      // For now, we'll just redirect to the dashboard.
-      router.push("/dashboard");
+      try {
+        initiateEmailSignUp(auth, email, password);
+        toast({
+          title: "Account Created",
+          description: "You have successfully created an account.",
+        });
+        router.push("/dashboard");
+      } catch (error: any) {
+        toast({
+          variant: "destructive",
+          title: "Signup Failed",
+          description: error.message,
+        });
+      }
     };
   
     return (
@@ -90,11 +108,13 @@ export function SignupForm() {
             type="email"
             placeholder="m@example.com"
             required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="password">Password</Label>
-          <Input id="password" type="password" required />
+          <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <Button type="submit" className="w-full">
           Create an account
