@@ -3,23 +3,28 @@ import Link from "next/link";
 import { LoginForm } from "@/components/auth-components";
 import { Logo } from "@/components/logo";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export default function LoginPage() {
-  const loginBg = PlaceHolderImages.find((img) => img.id === "login-bg");
-
   return (
-    <div className="w-full lg:grid lg:min-h-screen lg:grid-cols-2">
-      <div className="flex items-center justify-center py-12">
-        <div className="mx-auto grid w-[350px] gap-6">
-          <div className="grid gap-2 text-center">
-            <div className="flex justify-center items-center gap-2 mb-4">
-              <Logo className="h-8 w-8 text-primary" />
-              <h1 className="text-3xl font-bold font-headline">XAFest</h1>
-            </div>
-            <p className="text-balance text-muted-foreground">
-              Enter your credentials to access your account
-            </p>
+    <div className="flex items-center justify-center min-h-screen bg-background p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <div className="flex justify-center items-center gap-2 mb-4">
+            <Logo className="h-8 w-8 text-primary" />
+            <CardTitle className="text-3xl font-bold font-headline">XAFest</CardTitle>
           </div>
+          <CardDescription className="text-balance">
+            Enter your credentials to access your account
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
           <LoginForm />
           <div className="mt-4 text-center text-sm">
             Don&apos;t have an account?{" "}
@@ -27,19 +32,10 @@ export default function LoginPage() {
               Sign up
             </Link>
           </div>
-        </div>
-      </div>
-      <div className="hidden bg-muted lg:block relative">
-        {loginBg && (
-          <Image
-            src={loginBg.imageUrl}
-            alt={loginBg.description}
-            data-ai-hint={loginBg.imageHint}
-            fill
-            className="object-cover"
-          />
-        )}
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
+
+    

@@ -87,6 +87,8 @@ export function SignupForm() {
     const [password, setPassword] = useState("");
     const [firstName, setFirstName] = useState("");
     const [lastName, setLastName] = useState("");
+    const [phone, setPhone] = useState("");
+    const [dateOfBirth, setDateOfBirth] = useState("");
     const [loading, setLoading] = useState(false);
   
     const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -102,6 +104,8 @@ export function SignupForm() {
             email: user.email,
             firstName: firstName,
             lastName: lastName,
+            phone: phone,
+            dateOfBirth: dateOfBirth,
             signupDate: new Date().toISOString(),
             isAdmin: false
         });
@@ -146,6 +150,16 @@ export function SignupForm() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </div>
+        <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-2">
+                <Label htmlFor="phone">Phone Number</Label>
+                <Input id="phone" type="tel" placeholder="+1 234 567 890" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="date-of-birth">Date of Birth</Label>
+                <Input id="date-of-birth" type="date" required value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} />
+            </div>
+        </div>
         <div className="grid gap-2">
           <Label htmlFor="password">Password</Label>
           <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -156,3 +170,5 @@ export function SignupForm() {
       </form>
     );
   }
+
+    
