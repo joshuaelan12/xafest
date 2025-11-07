@@ -1,8 +1,8 @@
 "use client"
 
-import { useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
-import { useEffect, useState } from "react";
+import { useFirestore } from "@/firebase";
+import { collection, getDocs, query, where } from "firebase/firestore";
+import { useEffect, useState, useMemo } from "react";
 
 type UserProfile = {
     id: string;
@@ -16,8 +16,11 @@ export function useUserProfiles(userIds: string[]) {
     const [profiles, setProfiles] = useState<UserProfile[]>([]);
     const [isLoading, setIsLoading] = useState(false);
 
+    // Memoize the userIds array to prevent unnecessary re-fetches
+    const stableUserIds = useMemo(() => userIds, [JSON.stringify(userIds)]);
+
     useEffect(() => {
-        if (!firestore || userIds.length === 0) {
+        if (!firestore || stableUserIds.length === 0) {
             setProfiles([]);
             return;
         }
@@ -26,10 +29,10 @@ export function useUserProfiles(userIds: string[]) {
             setIsLoading(true);
             try {
                 // Firestore 'in' queries are limited to 30 elements.
-                // We need to batch the requests if there are more.
+                // We batch the requests to handle more than 30 userIds.
                 const batches = [];
-                for (let i = 0; i < userIds.length; i += 30) {
-                    const batchIds = userIds.slice(i, i + 30);
+                for (let i = 0; i < stableUserIds.length; i += 30) {
+                    const batchIds = stableUserIds.slice(i, i + 30);
                     const q = query(collection(firestore, "users"), where("id", "in", batchIds));
                     batches.push(getDocs(q));
                 }
@@ -53,7 +56,7 @@ export function useUserProfiles(userIds: string[]) {
         };
 
         fetchProfiles();
-    }, [firestore, userIds]);
+    }, [firestore, stableUserIds]);
 
     return { profiles, isLoading };
 }
