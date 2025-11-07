@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -10,23 +9,119 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { mockWithdrawalRequests as initialRequests } from "@/lib/data";
 import { Button } from "../ui/button";
 import { Badge } from '../ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { CheckCircle2, XCircle } from 'lucide-react';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { collectionGroup, query, where, doc, updateDoc, writeBatch } from "firebase/firestore";
+import type { WithdrawalRequest } from "@/lib/types";
+import { Skeleton } from "../ui/skeleton";
+import { useUserProfiles } from "@/hooks/useUserProfiles";
+
+type WithdrawalRequestWithUser = WithdrawalRequest & { userName?: string; userEmail?: string };
 
 export function WithdrawalRequests() {
-    const [requests, setRequests] = useState(initialRequests);
+    const firestore = useFirestore();
     const { toast } = useToast();
 
-    const handleAction = (id: string, action: 'Approved' | 'Declined') => {
-        setRequests(requests.map(req => req.id === id ? { ...req, status: action } : req));
-        toast({
-            title: `Request ${action}`,
-            description: `The withdrawal request has been ${action.toLowerCase()}.`,
-        });
+    const withdrawalsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(
+            collectionGroup(firestore, 'withdrawalRequests'),
+            where("status", "==", "pending")
+        );
+    }, [firestore]);
+
+    const { data: requests, isLoading } = useCollection<WithdrawalRequestWithUser>(withdrawalsQuery);
+    const userIds = useMemoFirebase(() => requests?.map(r => r.userId) ?? [], [requests]);
+    const { profiles, isLoading: profilesLoading } = useUserProfiles(userIds);
+
+    const requestsWithUsers = useMemoFirebase(() => {
+        return requests?.map(req => {
+            const profile = profiles.find(p => p.id === req.userId);
+            return {
+                ...req,
+                userName: profile ? `${profile.firstName} ${profile.lastName}` : 'Unknown User',
+                userEmail: profile ? profile.email : 'N/A'
+            }
+        })
+    }, [requests, profiles]);
+
+    const handleAction = async (request: WithdrawalRequest, action: 'approved' | 'rejected') => {
+        if (!firestore || !request.userId) return;
+
+        const batch = writeBatch(firestore);
+
+        // Update the withdrawal request status
+        const requestRef = doc(firestore, `users/${request.userId}/withdrawalRequests/${request.id}`);
+        batch.update(requestRef, { status: action, processedDate: new Date().toISOString() });
+
+        // If approved, create a transaction history record
+        if (action === 'approved') {
+            const transactionRef = doc(collection(firestore, `users/${request.userId}/transactionHistory`));
+            batch.set(transactionRef, {
+                id: transactionRef.id,
+                userId: request.userId,
+                transactionType: 'withdrawal',
+                amount: request.amount,
+                transactionDate: new Date().toISOString(),
+                description: 'Withdrawal processed',
+                status: 'completed'
+            });
+        }
+        
+        try {
+            await batch.commit();
+            toast({
+                title: `Request ${action}`,
+                description: `The withdrawal request has been successfully ${action}.`,
+            });
+        } catch (error) {
+            console.error("Error processing withdrawal:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Action Failed',
+                description: 'Could not update the request status. Please try again.',
+            });
+        }
     };
+
+    if (isLoading || profilesLoading) {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle className="font-headline">Pending Requests</CardTitle>
+                </CardHeader>
+                <CardContent>
+                     <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>User</TableHead>
+                                    <TableHead>Amount</TableHead>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {Array.from({ length: 3 }).map((_, i) => (
+                                <TableRow key={i}>
+                                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                                    <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                                    <TableCell className="text-right"><Skeleton className="h-8 w-32" /></TableCell>
+                                </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                </CardContent>
+            </Card>
+        )
+    }
 
   return (
     <Card>
@@ -34,6 +129,7 @@ export function WithdrawalRequests() {
         <CardTitle className="font-headline">Pending Requests</CardTitle>
       </CardHeader>
       <CardContent>
+        <div className="rounded-md border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -45,24 +141,27 @@ export function WithdrawalRequests() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {requests.map((request) => (
+            {requestsWithUsers && requestsWithUsers.length > 0 ? requestsWithUsers.map((request) => (
               <TableRow key={request.id}>
-                <TableCell className="font-medium">{request.userName}</TableCell>
+                <TableCell className="font-medium">
+                    <div>{request.userName}</div>
+                    <div className="text-xs text-muted-foreground">{request.userEmail}</div>
+                </TableCell>
                 <TableCell>{request.amount.toLocaleString()} XAF</TableCell>
-                <TableCell>{new Date(request.date).toLocaleDateString()}</TableCell>
+                <TableCell>{new Date(request.requestDate).toLocaleDateString()}</TableCell>
                 <TableCell>
-                    <Badge variant={request.status === 'Pending' ? 'secondary' : request.status === 'Approved' ? 'default' : 'destructive'}>
+                    <Badge variant={request.status === 'pending' ? 'secondary' : request.status === 'approved' ? 'default' : 'destructive'} className="capitalize">
                         {request.status}
                     </Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                    {request.status === 'Pending' ? (
+                    {request.status === 'pending' ? (
                         <div className="space-x-2">
-                            <Button size="sm" variant="outline" onClick={() => handleAction(request.id, 'Approved')}>
+                            <Button size="sm" variant="outline" onClick={() => handleAction(request, 'approved')}>
                                 <CheckCircle2 className="mr-2 h-4 w-4" />
                                 Approve
                             </Button>
-                            <Button size="sm" variant="destructive" onClick={() => handleAction(request.id, 'Declined')}>
+                            <Button size="sm" variant="destructive" onClick={() => handleAction(request, 'rejected')}>
                                 <XCircle className="mr-2 h-4 w-4" />
                                 Decline
                             </Button>
@@ -72,9 +171,16 @@ export function WithdrawalRequests() {
                     )}
                 </TableCell>
               </TableRow>
-            ))}
+            )) : (
+                <TableRow>
+                    <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
+                        No pending withdrawal requests.
+                    </TableCell>
+                </TableRow>
+            )}
           </TableBody>
         </Table>
+        </div>
       </CardContent>
     </Card>
   );
