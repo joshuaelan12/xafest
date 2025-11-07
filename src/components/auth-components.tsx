@@ -12,6 +12,7 @@ import {
 } from "firebase/auth";
 import React, { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { adminUser } from "@/lib/data";
 
 export function LoginForm() {
   const router = useRouter();
@@ -26,18 +27,34 @@ export function LoginForm() {
     setLoading(true);
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      if (userCredential.user.email === "admin@xafest.com") {
+      if (userCredential.user.email === adminUser.email) {
         router.push("/admin");
       } else {
         router.push("/dashboard");
       }
     } catch (error: any) {
-      console.error(error);
-      toast({
-        variant: "destructive",
-        title: "Login Failed",
-        description: error.message || "Invalid credentials. Please try again.",
-      });
+      // If the admin user doesn't exist, create it and log in.
+      if (email === adminUser.email && error.code === 'auth/user-not-found') {
+        try {
+          await createUserWithEmailAndPassword(auth, adminUser.email, adminUser.password);
+          // Retry login after creating the admin user
+          const userCredential = await signInWithEmailAndPassword(auth, email, password);
+          router.push("/admin");
+        } catch (creationError: any) {
+          toast({
+            variant: "destructive",
+            title: "Admin Creation Failed",
+            description: creationError.message || "Could not create admin user.",
+          });
+        }
+      } else {
+        console.error(error);
+        toast({
+          variant: "destructive",
+          title: "Login Failed",
+          description: error.message || "Invalid credentials. Please try again.",
+        });
+      }
     } finally {
       setLoading(false);
     }
