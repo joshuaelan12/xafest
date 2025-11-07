@@ -15,6 +15,7 @@
  * - `/supportTickets/{ticketId}`: Stores user support tickets, creatable by users and manageable by admins.
  *
  * Key Security Decisions:
+ * - Root-level queries are disallowed to prevent accidental data leakage and ensure all queries are specific.
  * - User listing is generally disallowed to protect privacy. Admins can list users.
  * - Administrative privileges are checked by verifying the existence of a document in `/roles_admin/{userId}`.
  * - Data validation is relaxed during the prototyping phase to allow rapid iteration, focusing on ownership and relational integrity checks.
@@ -25,6 +26,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    // Disallow reads/writes at the root level.
+    // All access must be through a specific collection.
+    match /{document=**} {
+      allow read, write: if false;
+    }
 
     /**
      * Helper functions
