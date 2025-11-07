@@ -5,11 +5,11 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth, useUser } from "@/firebase";
+import { useAuth } from "@/firebase";
 import { 
-  initiateEmailSignIn,
-  initiateEmailSignUp,
-} from "@/firebase/non-blocking-login";
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+} from "firebase/auth";
 import React, { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -19,15 +19,27 @@ export function LoginForm() {
   const { toast } = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (email === "admin@xafest.com") {
-      initiateEmailSignIn(auth, email, password);
-      router.push("/admin");
-    } else {
-      initiateEmailSignIn(auth, email, password);
-      router.push("/dashboard");
+    setLoading(true);
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      if (userCredential.user.email === "admin@xafest.com") {
+        router.push("/admin");
+      } else {
+        router.push("/dashboard");
+      }
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Login Failed",
+        description: error.message || "Invalid credentials. Please try again.",
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -56,8 +68,8 @@ export function LoginForm() {
         </div>
         <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
-      <Button type="submit" className="w-full">
-        Login
+      <Button type="submit" className="w-full" disabled={loading}>
+        {loading ? "Logging in..." : "Login"}
       </Button>
     </form>
   );
@@ -70,11 +82,13 @@ export function SignupForm() {
     const { toast } = useToast();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [loading, setLoading] = useState(false);
   
-    const handleSignup = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
+      setLoading(true);
       try {
-        initiateEmailSignUp(auth, email, password);
+        await createUserWithEmailAndPassword(auth, email, password);
         toast({
           title: "Account Created",
           description: "You have successfully created an account.",
@@ -86,6 +100,8 @@ export function SignupForm() {
           title: "Signup Failed",
           description: error.message,
         });
+      } finally {
+        setLoading(false);
       }
     };
   
@@ -116,8 +132,8 @@ export function SignupForm() {
           <Label htmlFor="password">Password</Label>
           <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
-        <Button type="submit" className="w-full">
-          Create an account
+        <Button type="submit" className="w-full" disabled={loading}>
+          {loading ? "Creating account..." : "Create an account"}
         </Button>
       </form>
     );
