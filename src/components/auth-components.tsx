@@ -30,6 +30,7 @@ import { adminUser } from '@/lib/data';
 export function LoginForm() {
   const router = useRouter();
   const auth = useAuth();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,13 +39,27 @@ export function LoginForm() {
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
+    if (!auth || !firestore) {
+      toast({
+        variant: "destructive",
+        title: "Login Failed",
+        description: "Authentication service not available.",
+      });
+      setLoading(false);
+      return;
+    }
+    
     try {
       const userCredential = await signInWithEmailAndPassword(
         auth,
         email,
         password
       );
+
       if (userCredential.user.email === adminUser.email) {
+        // Ensure the admin role document exists
+        const adminRoleRef = doc(firestore, 'roles_admin', userCredential.user.uid);
+        await setDoc(adminRoleRef, { isAdmin: true });
         router.push('/admin');
       } else {
         router.push('/dashboard');
