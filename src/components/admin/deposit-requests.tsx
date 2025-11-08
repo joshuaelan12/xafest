@@ -61,7 +61,7 @@ export function DepositRequests() {
   const { profiles, isLoading: profilesLoading } = useUserProfiles(userIds);
 
   const requestsWithUsers = useMemo(() => {
-    if (!requests) return [];
+    if (!requests || profilesLoading) return [];
     return requests.map((req) => {
       const profile = profiles.find((p) => p.id === req.userId);
       return {
@@ -72,7 +72,7 @@ export function DepositRequests() {
         userEmail: profile ? profile.email : 'N/A',
       };
     });
-  }, [requests, profiles]);
+  }, [requests, profiles, profilesLoading]);
 
   const handleAction = async (
     request: Deposit,
@@ -101,11 +101,7 @@ export function DepositRequests() {
         const transactionSnapshot = await getDocs(transactionQuery);
         if (!transactionSnapshot.empty) {
           const transactionDoc = transactionSnapshot.docs[0];
-          const transactionRef = doc(
-            firestore,
-            `users/${request.userId}/transactionHistory/${transactionDoc.id}`
-          );
-          batch.update(transactionRef, {
+          batch.update(transactionDoc.ref, {
             status: action,
             description:
               action === 'completed' ? 'Deposit completed' : 'Deposit failed',
@@ -118,7 +114,6 @@ export function DepositRequests() {
             const userSnap = await getDoc(userRef);
             const userData = userSnap.data() as UserProfile;
 
-            // Check if this is the user's first deposit and they were referred
             if (userData?.referredBy) {
                 const userDeposits = await getDocs(
                     query(
@@ -131,7 +126,6 @@ export function DepositRequests() {
                     const referrerId = userData.referredBy;
                     const bonusAmount = request.amount * REFERRAL_BONUS_RATE;
 
-                    // Create bonus transaction for referrer
                     const bonusTransactionRef = doc(collection(firestore, `users/${referrerId}/transactionHistory`));
                     batch.set(bonusTransactionRef, {
                         id: bonusTransactionRef.id,
@@ -143,7 +137,6 @@ export function DepositRequests() {
                         status: 'completed',
                     });
 
-                    // Update the referral document
                     const referralsRef = collection(firestore, `users/${referrerId}/referrals`);
                     const referralQuery = query(referralsRef, where("referredUserId", "==", request.userId));
                     const referralSnapshot = await getDocs(referralQuery);
@@ -173,56 +166,12 @@ export function DepositRequests() {
         toast({
           variant: "destructive",
           title: "Action failed",
-          description: "Could not update the deposit status.",
+          description: "Could not update the deposit status. Check permissions.",
         });
     }
   };
 
-  if (isLoading || profilesLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-headline">Pending Deposits</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell>
-                      <Skeleton className="h-4 w-24" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-20" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-24" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-6 w-20" />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Skeleton className="h-8 w-32" />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
+  const showLoading = isLoading || (requests && requests.length > 0 && profilesLoading);
 
   return (
     <Card>
@@ -242,7 +191,28 @@ export function DepositRequests() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {requestsWithUsers && requestsWithUsers.length > 0 ? (
+              {showLoading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell>
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-20" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-6 w-20" />
+                    </TableCell>
+                    <TableCell className="text-right space-x-2">
+                      <Skeleton className="h-8 w-24 inline-block" />
+                      <Skeleton className="h-8 w-24 inline-block" />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : requestsWithUsers.length > 0 ? (
                 requestsWithUsers.map((request) => (
                   <TableRow key={request.id}>
                     <TableCell className="font-medium">

@@ -36,6 +36,7 @@ import { Logo } from "@/components/logo"
 import { useAuth, useUser } from "@/firebase"
 import { signOut } from "firebase/auth"
 import { useEffect } from "react"
+import { Skeleton } from "@/components/ui/skeleton"
 
 const navItems = [
   { href: "/admin/users", icon: Users, label: "Users" },
@@ -69,8 +70,25 @@ export default function AdminLayout({
 
   if (isUserLoading || user?.email !== 'admin@xafest.com') {
     return (
-        <div className="flex items-center justify-center min-h-screen">
-            <p>Loading...</p>
+        <div className="flex h-screen w-full">
+            <div className="hidden md:flex flex-col w-64 border-r">
+                <div className="p-4"><Skeleton className="h-8 w-32" /></div>
+                <div className="p-4 space-y-4">
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                </div>
+            </div>
+            <div className="flex-1 flex flex-col">
+                <header className="flex h-14 items-center gap-4 border-b px-4 lg:h-[60px] lg:px-6">
+                     <Skeleton className="h-8 w-8 md:hidden" />
+                    <div className="w-full flex-1"></div>
+                     <Skeleton className="h-8 w-8 rounded-full" />
+                </header>
+                <main className="flex-1 p-6">
+                    <Skeleton className="h-full w-full" />
+                </main>
+            </div>
         </div>
     )
   }

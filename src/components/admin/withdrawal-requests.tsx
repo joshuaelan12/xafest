@@ -15,7 +15,7 @@ import { Badge } from '../ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from "@/firebase";
-import { collectionGroup, query, where, doc, writeBatch } from "firebase/firestore";
+import { collectionGroup, query, where, doc, writeBatch, collection } from "firebase/firestore";
 import type { WithdrawalRequest } from "@/lib/types";
 import { Skeleton } from "../ui/skeleton";
 import { useUserProfiles } from "@/hooks/useUserProfiles";
@@ -39,7 +39,7 @@ export function WithdrawalRequests() {
     const { profiles, isLoading: profilesLoading } = useUserProfiles(userIds);
 
     const requestsWithUsers = useMemo(() => {
-        if (!requests) return [];
+        if (!requests || profilesLoading) return [];
         return requests.map(req => {
             const profile = profiles.find(p => p.id === req.userId);
             return {
@@ -48,7 +48,7 @@ export function WithdrawalRequests() {
                 userEmail: profile ? profile.email : 'N/A'
             }
         })
-    }, [requests, profiles]);
+    }, [requests, profiles, profilesLoading]);
 
     const handleAction = async (request: WithdrawalRequest, action: 'approved' | 'rejected') => {
         if (!firestore || !request.userId) return;
@@ -59,7 +59,6 @@ export function WithdrawalRequests() {
         const updateData = { status: action, processedDate: new Date().toISOString() };
         batch.update(requestRef, updateData);
 
-        // Only create a transaction if the request is approved
         if (action === 'approved') {
             const transactionRef = doc(collection(firestore, `users/${request.userId}/transactionHistory`));
             const transactionData = {
@@ -82,50 +81,22 @@ export function WithdrawalRequests() {
                 });
             })
             .catch((error) => {
+                console.error(`Error ${action} withdrawal:`, error);
                 const permissionError = new FirestorePermissionError({
-                    path: `users/${request.userId}/withdrawalRequests/${request.id}`,
+                    path: `batch write for withdrawal ${request.id}`,
                     operation: 'update',
                     requestResourceData: updateData
                 });
                 errorEmitter.emit('permission-error', permissionError);
+                 toast({
+                    variant: "destructive",
+                    title: "Action failed",
+                    description: `Could not ${action} the withdrawal. Check permissions.`,
+                });
             });
     };
 
-    if (isLoading || profilesLoading) {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle className="font-headline">Pending Requests</CardTitle>
-                </CardHeader>
-                <CardContent>
-                     <div className="rounded-md border">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>User</TableHead>
-                                    <TableHead>Amount</TableHead>
-                                    <TableHead>Date</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {Array.from({ length: 3 }).map((_, i) => (
-                                <TableRow key={i}>
-                                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                                    <TableCell><Skeleton className="h-6 w-20" /></TableCell>
-                                    <TableCell className="text-right"><Skeleton className="h-8 w-32" /></TableCell>
-                                </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                </CardContent>
-            </Card>
-        )
-    }
+    const showLoading = isLoading || (requests && requests.length > 0 && profilesLoading);
 
   return (
     <Card>
@@ -145,7 +116,20 @@ export function WithdrawalRequests() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {requestsWithUsers && requestsWithUsers.length > 0 ? requestsWithUsers.map((request) => (
+            {showLoading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                <TableRow key={i}>
+                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                    <TableCell className="text-right space-x-2">
+                        <Skeleton className="h-8 w-24 inline-block" />
+                        <Skeleton className="h-8 w-24 inline-block" />
+                    </TableCell>
+                </TableRow>
+                ))
+            ) : requestsWithUsers.length > 0 ? requestsWithUsers.map((request) => (
               <TableRow key={request.id}>
                 <TableCell className="font-medium">
                     <div>{request.userName}</div>

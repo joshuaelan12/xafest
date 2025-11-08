@@ -3,7 +3,6 @@
 import * as React from "react";
 import {
   CaretSortIcon,
-  ChevronDownIcon,
   DotsHorizontalIcon,
 } from "@radix-ui/react-icons";
 import {
@@ -44,9 +43,8 @@ import {
   useMemoFirebase,
   FirestorePermissionError,
   errorEmitter,
-  updateDocumentNonBlocking
 } from "@/firebase";
-import { collection, query, orderBy, doc } from "firebase/firestore";
+import { collection, query, orderBy, doc, updateDoc } from "firebase/firestore";
 import type { SupportTicket, UserProfile } from "@/lib/types";
 import { Badge } from "../ui/badge";
 import { useUserProfiles } from "@/hooks/useUserProfiles";
@@ -76,6 +74,7 @@ export function SupportTickets() {
   const { profiles, isLoading: profilesLoading } = useUserProfiles(userIds);
 
   const ticketsWithUsers = React.useMemo(() => {
+    if (!tickets || profilesLoading) return [];
     return tickets?.map((ticket) => {
       const profile = profiles.find((p) => p.id === ticket.userId);
       return {
@@ -83,18 +82,19 @@ export function SupportTickets() {
         userName: profile ? `${profile.firstName} ${profile.lastName}` : "Unknown User",
       };
     });
-  }, [tickets, profiles]);
+  }, [tickets, profiles, profilesLoading]);
   
   const handleStatusChange = (ticketId: string, status: SupportTicket['status']) => {
     if(!firestore) return;
     const ticketRef = doc(firestore, 'supportTickets', ticketId);
-    updateDocumentNonBlocking(ticketRef, { status })
+    updateDoc(ticketRef, { status })
       .then(() => {
           toast({
               title: "Status Updated",
               description: `Ticket status changed to ${status}.`
           })
       }).catch((e: any) => {
+          console.error("Error updating ticket status:", e);
           const permissionError = new FirestorePermissionError({
               path: `supportTickets/${ticketId}`,
               operation: 'update',
@@ -197,7 +197,7 @@ export function SupportTickets() {
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
-getFilteredRowModel: getFilteredRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     state: {
@@ -207,6 +207,8 @@ getFilteredRowModel: getFilteredRowModel(),
       rowSelection,
     },
   });
+
+  const showLoading = isLoading || (tickets && tickets.length > 0 && profilesLoading);
 
   return (
     <div className="w-full">
@@ -241,7 +243,13 @@ getFilteredRowModel: getFilteredRowModel(),
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows?.length ? (
+            {showLoading ? (
+                <TableRow>
+                    <TableCell colSpan={columns.length} className="h-24 text-center">
+                        Loading tickets...
+                    </TableCell>
+                </TableRow>
+            ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
@@ -263,7 +271,7 @@ getFilteredRowModel: getFilteredRowModel(),
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  {isLoading || profilesLoading ? "Loading tickets..." : "No tickets found."}
+                  No tickets found.
                 </TableCell>
               </TableRow>
             )}
