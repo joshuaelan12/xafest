@@ -1,10 +1,7 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import {
-  CaretSortIcon,
-  DotsHorizontalIcon,
-} from "@radix-ui/react-icons";
+import * as React from 'react';
+import { MoreHorizontal, ArrowUpDown } from 'lucide-react';
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -16,10 +13,10 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
-} from "@tanstack/react-table";
+} from '@tanstack/react-table';
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,8 +24,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -36,19 +33,19 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from '@/components/ui/table';
 import {
   useFirestore,
   useCollection,
   useMemoFirebase,
   FirestorePermissionError,
   errorEmitter,
-} from "@/firebase";
-import { collection, query, orderBy, doc, updateDoc } from "firebase/firestore";
-import type { SupportTicket, UserProfile } from "@/lib/types";
-import { Badge } from "../ui/badge";
-import { useUserProfiles } from "@/hooks/useUserProfiles";
-import { useToast } from "@/hooks/use-toast";
+} from '@/firebase';
+import { collection, query, orderBy, doc, updateDoc } from 'firebase/firestore';
+import type { SupportTicket, UserProfile } from '@/lib/types';
+import { Badge } from '../ui/badge';
+import { useUserProfiles } from '@/hooks/useUserProfiles';
+import { useToast } from '@/hooks/use-toast';
 import { format, parseISO } from 'date-fns';
 
 type SupportTicketWithUser = SupportTicket & { userName?: string };
@@ -66,11 +63,18 @@ export function SupportTickets() {
   const firestore = useFirestore();
   const ticketsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, "supportTickets"), orderBy("createdAt", "desc"));
+    return query(
+      collection(firestore, 'supportTickets'),
+      orderBy('createdAt', 'desc')
+    );
   }, [firestore]);
 
-  const { data: tickets, isLoading } = useCollection<SupportTicketWithUser>(ticketsQuery);
-  const userIds = React.useMemo(() => tickets?.map((t) => t.userId) ?? [], [tickets]);
+  const { data: tickets, isLoading } =
+    useCollection<SupportTicketWithUser>(ticketsQuery);
+  const userIds = React.useMemo(
+    () => tickets?.map((t) => t.userId) ?? [],
+    [tickets]
+  );
   const { profiles, isLoading: profilesLoading } = useUserProfiles(userIds);
 
   const ticketsWithUsers = React.useMemo(() => {
@@ -79,39 +83,45 @@ export function SupportTickets() {
       const profile = profiles.find((p) => p.id === ticket.userId);
       return {
         ...ticket,
-        userName: profile ? `${profile.firstName} ${profile.lastName}` : "Unknown User",
+        userName: profile
+          ? `${profile.firstName} ${profile.lastName}`
+          : 'Unknown User',
       };
     });
   }, [tickets, profiles, profilesLoading]);
-  
-  const handleStatusChange = (ticketId: string, status: SupportTicket['status']) => {
-    if(!firestore) return;
+
+  const handleStatusChange = (
+    ticketId: string,
+    status: SupportTicket['status']
+  ) => {
+    if (!firestore) return;
     const ticketRef = doc(firestore, 'supportTickets', ticketId);
     updateDoc(ticketRef, { status })
       .then(() => {
-          toast({
-              title: "Status Updated",
-              description: `Ticket status changed to ${status}.`
-          })
-      }).catch((e: any) => {
-          console.error("Error updating ticket status:", e);
-          const permissionError = new FirestorePermissionError({
-              path: `supportTickets/${ticketId}`,
-              operation: 'update',
-              requestResourceData: { status }
-          });
-          errorEmitter.emit('permission-error', permissionError);
+        toast({
+          title: 'Status Updated',
+          description: `Ticket status changed to ${status}.`,
+        });
       })
-  }
+      .catch((e: any) => {
+        console.error('Error updating ticket status:', e);
+        const permissionError = new FirestorePermissionError({
+          path: `supportTickets/${ticketId}`,
+          operation: 'update',
+          requestResourceData: { status },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
+  };
 
   const columns: ColumnDef<SupportTicketWithUser>[] = [
     {
-      id: "select",
+      id: 'select',
       header: ({ table }) => (
         <Checkbox
           checked={
             table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
+            (table.getIsSomePageRowsSelected() && 'indeterminate')
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
           aria-label="Select all"
@@ -128,41 +138,52 @@ export function SupportTickets() {
       enableHiding: false,
     },
     {
-      accessorKey: "userName",
-      header: "User",
+      accessorKey: 'userName',
+      header: 'User',
     },
     {
-      accessorKey: "email",
-      header: "Email",
+      accessorKey: 'email',
+      header: 'Email',
     },
     {
-      accessorKey: "subject",
-      header: "Subject",
+      accessorKey: 'subject',
+      header: 'Subject',
     },
     {
-      accessorKey: "status",
-      header: "Status",
+      accessorKey: 'status',
+      header: 'Status',
       cell: ({ row }) => {
-        const status = row.getValue("status") as string;
-         const variant = status === 'open' ? 'destructive' : status === 'in-progress' ? 'secondary' : 'default';
-        return <Badge variant={variant} className="capitalize">{status}</Badge>;
+        const status = row.getValue('status') as string;
+        const variant =
+          status === 'open'
+            ? 'destructive'
+            : status === 'in-progress'
+            ? 'secondary'
+            : 'default';
+        return (
+          <Badge variant={variant} className="capitalize">
+            {status}
+          </Badge>
+        );
       },
     },
     {
-      accessorKey: "createdAt",
+      accessorKey: 'createdAt',
       header: ({ column }) => (
         <Button
           variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
         >
           Date
-          <CaretSortIcon className="ml-2 h-4 w-4" />
+          <ArrowUpDown className="ml-2 h-4 w-4" />
         </Button>
       ),
-      cell: ({ row }) => <div>{format(parseISO(row.getValue("createdAt")), 'PPpp')}</div>,
+      cell: ({ row }) => (
+        <div>{format(parseISO(row.getValue('createdAt')), 'PPpp')}</div>
+      ),
     },
     {
-      id: "actions",
+      id: 'actions',
       enableHiding: false,
       cell: ({ row }) => {
         const ticket = row.original;
@@ -171,17 +192,27 @@ export function SupportTickets() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-8 w-8 p-0">
                 <span className="sr-only">Open menu</span>
-                <DotsHorizontalIcon className="h-4 w-4" />
+                <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => navigator.clipboard.writeText(ticket.id)}>
+              <DropdownMenuItem
+                onClick={() => navigator.clipboard.writeText(ticket.id)}
+              >
                 Copy ticket ID
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => handleStatusChange(ticket.id, 'in-progress')}>Mark as In Progress</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleStatusChange(ticket.id, 'closed')}>Mark as Closed</DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => handleStatusChange(ticket.id, 'in-progress')}
+              >
+                Mark as In Progress
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => handleStatusChange(ticket.id, 'closed')}
+              >
+                Mark as Closed
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         );
@@ -208,16 +239,17 @@ export function SupportTickets() {
     },
   });
 
-  const showLoading = isLoading || (tickets && tickets.length > 0 && profilesLoading);
+  const showLoading =
+    isLoading || (tickets && tickets.length > 0 && profilesLoading);
 
   return (
     <div className="w-full">
       <div className="flex items-center py-4">
         <Input
           placeholder="Filter by email..."
-          value={(table.getColumn("email")?.getFilterValue() as string) ?? ""}
+          value={(table.getColumn('email')?.getFilterValue() as string) ?? ''}
           onChange={(event) =>
-            table.getColumn("email")?.setFilterValue(event.target.value)
+            table.getColumn('email')?.setFilterValue(event.target.value)
           }
           className="max-w-sm"
         />
@@ -244,16 +276,19 @@ export function SupportTickets() {
           </TableHeader>
           <TableBody>
             {showLoading ? (
-                <TableRow>
-                    <TableCell colSpan={columns.length} className="h-24 text-center">
-                        Loading tickets...
-                    </TableCell>
-                </TableRow>
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-24 text-center"
+                >
+                  Loading tickets...
+                </TableCell>
+              </TableRow>
             ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
+                  data-state={row.getIsSelected() && 'selected'}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
@@ -280,7 +315,7 @@ export function SupportTickets() {
       </div>
       <div className="flex items-center justify-end space-x-2 py-4">
         <div className="flex-1 text-sm text-muted-foreground">
-          {table.getFilteredSelectedRowModel().rows.length} of{" "}
+          {table.getFilteredSelectedRowModel().rows.length} of{' '}
           {table.getFilteredRowModel().rows.length} row(s) selected.
         </div>
         <div className="space-x-2">
