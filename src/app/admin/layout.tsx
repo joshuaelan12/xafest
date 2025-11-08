@@ -56,7 +56,10 @@ export default function AdminLayout({
   const { user, isUserLoading } = useUser();
 
   useEffect(() => {
-    if (!isUserLoading && user?.email !== 'admin@xafest.com') {
+    if (!isUserLoading && !user) {
+      router.push('/');
+    }
+    if (!isUserLoading && user && user.email !== 'admin@xafest.com') {
       router.push('/dashboard');
     }
   }, [user, isUserLoading, router]);
@@ -68,10 +71,12 @@ export default function AdminLayout({
     }
   }
 
-  if (isUserLoading || user?.email !== 'admin@xafest.com') {
+  const isAuthorizedAdmin = !isUserLoading && user?.email === 'admin@xafest.com';
+
+  if (!isAuthorizedAdmin) {
     return (
         <div className="flex h-screen w-full">
-            <div className="hidden md:flex flex-col w-64 border-r">
+            <div className="hidden md:flex flex-col w-64 border-r bg-sidebar">
                 <div className="p-4"><Skeleton className="h-8 w-32" /></div>
                 <div className="p-4 space-y-4">
                     <Skeleton className="h-8 w-full" />
@@ -80,13 +85,18 @@ export default function AdminLayout({
                 </div>
             </div>
             <div className="flex-1 flex flex-col">
-                <header className="flex h-14 items-center gap-4 border-b px-4 lg:h-[60px] lg:px-6">
+                <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6">
                      <Skeleton className="h-8 w-8 md:hidden" />
                     <div className="w-full flex-1"></div>
                      <Skeleton className="h-8 w-8 rounded-full" />
                 </header>
                 <main className="flex-1 p-6">
-                    <Skeleton className="h-full w-full" />
+                    <div className="flex items-center justify-center h-full">
+                        <div className="text-center">
+                            <p className="text-lg font-semibold">Verifying credentials...</p>
+                            <p className="text-muted-foreground">Please wait while we check your access rights.</p>
+                        </div>
+                    </div>
                 </main>
             </div>
         </div>
