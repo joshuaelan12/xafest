@@ -2,18 +2,17 @@
 
 import { useMemo } from 'react';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle2, XCircle } from 'lucide-react';
+import { CheckCircle2, XCircle, User, Calendar, CircleDollarSign } from 'lucide-react';
 import {
   useFirestore,
   useCollection,
@@ -173,102 +172,84 @@ export function DepositRequests() {
 
   const showLoading = isLoading || (requests && requests.length > 0 && profilesLoading);
 
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="font-headline">Pending Deposits</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {showLoading ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell>
-                      <Skeleton className="h-4 w-24" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-20" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-24" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-6 w-20" />
-                    </TableCell>
-                    <TableCell className="text-right space-x-2">
-                      <Skeleton className="h-8 w-24 inline-block" />
-                      <Skeleton className="h-8 w-24 inline-block" />
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : requestsWithUsers.length > 0 ? (
-                requestsWithUsers.map((request) => (
-                  <TableRow key={request.id}>
-                    <TableCell className="font-medium">
-                      <div>{request.userName}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {request.userEmail}
-                      </div>
-                    </TableCell>
-                    <TableCell>{request.amount.toLocaleString()} XAF</TableCell>
-                    <TableCell>
-                      {new Date(request.depositDate).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant='secondary'
-                        className="capitalize"
-                      >
-                        {request.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="space-x-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleAction(request, 'completed')}
-                        >
-                          <CheckCircle2 className="mr-2 h-4 w-4" />
-                          Approve
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => handleAction(request, 'failed')}
-                        >
-                          <XCircle className="mr-2 h-4 w-4" />
-                          Decline
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="text-center h-24 text-muted-foreground"
-                  >
-                    No pending deposit requests.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+  if (showLoading) {
+    return (
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+             {Array.from({ length: 3 }).map((_, i) => (
+                <Card key={i}>
+                    <CardHeader>
+                        <Skeleton className="h-6 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-full" />
+                    </CardContent>
+                    <CardFooter className="flex justify-end gap-2">
+                        <Skeleton className="h-10 w-24" />
+                        <Skeleton className="h-10 w-24" />
+                    </CardFooter>
+                </Card>
+             ))}
         </div>
-      </CardContent>
-    </Card>
+    )
+  }
+
+  if (requestsWithUsers.length === 0) {
+    return (
+        <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center h-[400px]">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+                <CircleDollarSign className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <h3 className="mt-6 text-xl font-semibold">No Pending Deposits</h3>
+            <p className="mt-2 text-sm text-muted-foreground">When new users submit deposits for approval, they will appear here.</p>
+        </div>
+    )
+  }
+
+  return (
+    <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {requestsWithUsers.map((request) => (
+            <Card key={request.id} className="flex flex-col">
+                <CardHeader>
+                    <CardTitle className="font-headline text-2xl">{request.amount.toLocaleString()} XAF</CardTitle>
+                    <CardDescription>
+                        <Badge variant="secondary" className="capitalize">{request.status}</Badge>
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="flex-grow space-y-3">
+                     <div className="flex items-center gap-2 text-sm">
+                        <User className="h-4 w-4 text-muted-foreground"/>
+                        <div className="flex flex-col">
+                            <span className="font-medium">{request.userName}</span>
+                            <span className="text-xs text-muted-foreground">{request.userEmail}</span>
+                        </div>
+                     </div>
+                      <div className="flex items-center gap-2 text-sm">
+                        <Calendar className="h-4 w-4 text-muted-foreground"/>
+                        <span>{new Date(request.depositDate).toLocaleDateString()}</span>
+                     </div>
+                </CardContent>
+                <CardFooter className="flex justify-end gap-2">
+                     <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => handleAction(request, 'failed')}
+                        >
+                        <XCircle className="mr-2 h-4 w-4" />
+                        Decline
+                    </Button>
+                     <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleAction(request, 'completed')}
+                        >
+                        <CheckCircle2 className="mr-2 h-4 w-4" />
+                        Approve
+                    </Button>
+                </CardFooter>
+            </Card>
+        ))}
+    </div>
   );
 }
