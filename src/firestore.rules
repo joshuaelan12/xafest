@@ -3,7 +3,7 @@
  *
  * Core Philosophy:
  * This ruleset enforces a strict user-ownership model for user profiles, investments, withdrawal requests, and transaction history.
- * Administrative privileges are granted based on the existence of a document in the `/roles_admin` collection.
+ * Administrative privileges are granted based on the existence of a document in the `/roles_admin` collection or a specific admin email.
  *
  * Data Structure:
  * - `/users/{userId}`: Stores user profiles, accessible only by the user themselves.
@@ -17,7 +17,7 @@
  * Key Security Decisions:
  * - Root-level queries are disallowed to prevent accidental data leakage and ensure all queries are specific.
  * - User listing is generally disallowed to protect privacy. Admins can list users.
- * - Administrative privileges are checked by verifying the existence of a document in `/roles_admin/{userId}`.
+ * - Administrative privileges are checked by verifying the existence of a document in `/roles_admin/{userId}` or matching the admin email.
  * - Data validation is relaxed during the prototyping phase to allow rapid iteration, focusing on ownership and relational integrity checks.
  *
  * Denormalization for Authorization:
