@@ -1,8 +1,8 @@
 export const firebaseConfig = {
-  "projectId": "studio-2388251998-f118b",
-  "appId": "1:116235266893:web:99e6df052feeaec4ace504",
-  "apiKey": "AIzaSyC7FBsfd42GyMf1hd522o6sF041tjdtjmo",
-  "authDomain": "studio-2388251998-f118b.firebaseapp.com",
-  "measurementId": "",
-  "messagingSenderId": "116235266893"
+  apiKey: "AIzaSyAqdf7b6IBOMllG0PxupFRYF8C5APjnrFc",
+  authDomain: "xafest-9b14a.firebaseapp.com",
+  projectId: "xafest-9b14a",
+  storageBucket: "xafest-9b14a.appspot.com",
+  messagingSenderId: "1041247507010",
+  appId: "1:1041247507010:web:b7b91b22764631955653db"
 };
