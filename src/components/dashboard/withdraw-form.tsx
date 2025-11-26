@@ -17,7 +17,7 @@ import { AlertCircle, Info } from 'lucide-react';
 import {
   useFirestore,
   useUser,
-  addDocumentNonBlocking,
+  setDocumentNonBlocking,
 } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { useUserDashboard } from '@/hooks/useUserDashboard';
@@ -98,7 +98,7 @@ export function WithdrawForm() {
     }
 
     try {
-      const withdrawalRequestsRef = collection(firestore, 'withdrawalRequests');
+      const withdrawalRequestsRef = collection(firestore, `users/${user.uid}/withdrawalRequests`);
       const newRequestRef = doc(withdrawalRequestsRef);
       
       const withdrawalData = {
@@ -109,7 +109,7 @@ export function WithdrawForm() {
         status: 'pending',
       };
 
-      await addDocumentNonBlocking(withdrawalRequestsRef, withdrawalData);
+      setDocumentNonBlocking(newRequestRef, withdrawalData);
 
       toast({
         title: 'Withdrawal Request Submitted',

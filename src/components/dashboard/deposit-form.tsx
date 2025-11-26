@@ -25,7 +25,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { useUser, useFirestore, addDocumentNonBlocking, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { UserProfile } from '@/lib/types';
 
@@ -70,10 +70,10 @@ export function DepositForm() {
     setLoading(true);
 
     try {
-      const depositsRef = collection(firestore, 'deposits');
+      const depositsRef = collection(firestore, `users/${user.uid}/deposits`);
       const newDepositRef = doc(depositsRef);
-      // The `addDocumentNonBlocking` returns a promise but we don't need to await it.
-      addDocumentNonBlocking(depositsRef, {
+      // The `setDocumentNonBlocking` returns a promise but we don't need to await it.
+      setDocumentNonBlocking(newDepositRef, {
         id: newDepositRef.id,
         userId: user.uid,
         amount: depositAmount,

@@ -310,6 +310,32 @@
     ]
   },
   "firestore": {
+    "indexes": [
+      {
+        "collectionGroup": "deposits",
+        "queryScope": "COLLECTION_GROUP",
+        "fields": [
+          { "fieldPath": "status", "order": "ASCENDING" },
+          { "fieldPath": "depositDate", "order": "DESCENDING" }
+        ]
+      },
+      {
+        "collectionGroup": "withdrawalRequests",
+        "queryScope": "COLLECTION_GROUP",
+        "fields": [
+          { "fieldPath": "status", "order": "ASCENDING" },
+          { "fieldPath": "requestDate", "order": "DESCENDING" }
+        ]
+      },
+      {
+        "collectionGroup": "supportTickets",
+        "queryScope": "COLLECTION_GROUP",
+        "fields": [
+          { "fieldPath": "status", "order": "ASCENDING" },
+          { "fieldPath": "createdAt", "order": "DESCENDING" }
+        ]
+      }
+    ],
     "structure": [
       {
         "path": "/users/{userId}",
@@ -368,12 +394,16 @@
         }
       },
       {
-        "path": "/deposits/{depositId}",
+        "path": "/users/{userId}/deposits/{depositId}",
         "definition": {
           "entityName": "Deposit",
           "schema": { "$ref": "#/backend/entities/Deposit" },
-          "description": "Root collection for all deposit requests. Users can create, admins can manage.",
+          "description": "Subcollection for a user's deposit requests. Users can create their own, admins can manage.",
            "params": [
+             {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
             {
               "name": "depositId",
               "description": "The unique identifier of the deposit."
@@ -382,14 +412,18 @@
         }
       },
       {
-        "path": "/withdrawalRequests/{withdrawalRequestId}",
+        "path": "/users/{userId}/withdrawalRequests/{withdrawalRequestId}",
         "definition": {
           "entityName": "WithdrawalRequest",
           "schema": {
             "$ref": "#/backend/entities/WithdrawalRequest"
           },
-          "description": "Root collection for all withdrawal requests. Users can create, admins can manage.",
+          "description": "Subcollection for a user's withdrawal requests. Users can create, admins can manage.",
           "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
             {
               "name": "withdrawalRequestId",
               "description": "The unique identifier of the withdrawal request."
@@ -414,12 +448,16 @@
         }
       },
       {
-        "path": "/supportTickets/{ticketId}",
+        "path": "/users/{userId}/supportTickets/{ticketId}",
         "definition": {
           "entityName": "SupportTicket",
           "schema": { "$ref": "#/backend/entities/SupportTicket" },
           "description": "Stores all support tickets submitted by users. Admins have full access.",
           "params": [
+             {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
             {
               "name": "ticketId",
               "description": "The unique identifier of the support ticket."
@@ -428,6 +466,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging. User-specific data (investments, transaction history) is kept in subcollections under `/users/{userId}` for strong ownership-based security. Admin-managed workflows like deposits and withdrawals are moved to root-level collections (`/deposits`, `/withdrawalRequests`) to simplify admin-level queries and security rules, avoiding complex and costly collection group scans where possible. Admin privileges are managed via an existence check in the `/roles_admin` collection, which is efficient and secure."
+    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging. User-specific data (investments, transaction history, deposits, withdrawals, support tickets) is kept in subcollections under `/users/{userId}` for strong ownership-based security. Admin-managed workflows will use collection group queries to access data across all users (e.g., all pending deposits). This requires creating indexes but provides a scalable way for admins to get the data they need without overly broad read permissions. Admin privileges are managed via an existence check in the `/roles_admin` collection, which is efficient and secure."
   }
 }

@@ -1,8 +1,59 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+
+    // Helper function to check if a user is an administrator
+    function isAdmin() {
+      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    // Rules for the users collection
+    match /users/{userId} {
+      // A user can only read their own profile
+      // An admin can read any user's profile
+      allow read: if request.auth.uid == userId || isAdmin();
+
+      // A user can create their own profile upon signup
+      // A user can update their own profile
+      // An admin can update any user's profile (e.g., to set firstDepositCompleted)
+      allow write: if request.auth.uid == userId || isAdmin();
+
+      // Rules for user-specific subcollections
+      match /{subcollection}/{docId} {
+        // A user can read and write to their own subcollections (investments, history, etc.)
+        allow read, write: if request.auth.uid == userId;
+      }
+    }
+
+    // Admin-specific rules
+    // This block allows admins to perform actions not covered by user-specific rules.
+    // This is crucial for approving deposits/withdrawals and creating transaction records.
+    match /users/{userId}/transactionHistory/{transactionId} {
+        // Admins can create transaction history records for any user (e.g., referral bonus, deposit credit)
+        allow create: if isAdmin();
+    }
+    
+    match /users/{userId}/deposits/{depositId} {
+        // Admins can update any user's deposit request
+        allow update: if isAdmin();
+    }
+
+     match /users/{userId}/withdrawalRequests/{withdrawalRequestId} {
+        // Admins can update any user's withdrawal request
+        allow update: if isAdmin();
+    }
+    
+    match /users/{userId}/supportTickets/{ticketId} {
+        // Admins can read and update any user's support ticket
+        allow get, list, update: if isAdmin();
+    }
+
+    // Rules for the admin roles collection
+    match /roles_admin/{userId} {
+      // Any authenticated user can read the list of admins (for client-side checks if needed)
+      allow read: if request.auth != null;
+      // Only an existing admin can add another admin
+      allow create: if isAdmin();
     }
   }
 }

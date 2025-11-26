@@ -27,11 +27,12 @@ import {
   errorEmitter,
 } from '@/firebase';
 import {
-  collection,
+  collectionGroup,
   query,
   where,
   doc,
   writeBatch,
+  collection,
 } from 'firebase/firestore';
 import type { Deposit } from '@/lib/types';
 import { Skeleton } from '../ui/skeleton';
@@ -52,8 +53,9 @@ export function DepositRequests() {
 
   const depositsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
+    // Use collectionGroup to query all 'deposits' collections
     return query(
-      collection(firestore, 'deposits'),
+      collectionGroup(firestore, 'deposits'),
       where('status', '==', 'pending')
     );
   }, [firestore]);
@@ -98,7 +100,8 @@ export function DepositRequests() {
     if (!firestore || !request.userId) return;
 
     const batch = writeBatch(firestore);
-    const depositRef = doc(firestore, `deposits/${request.id}`);
+    // Correctly reference the deposit document in its subcollection
+    const depositRef = doc(firestore, `users/${request.userId}/deposits/${request.id}`);
 
     // 1. Update deposit status
     batch.update(depositRef, { status: action });
