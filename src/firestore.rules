@@ -56,7 +56,7 @@ service cloud.firestore {
     match /users/{userId}/transactionHistory/{transactionId} {
         // Users can read their own transaction history.
         allow get, list: if isOwner(userId);
-        // Admins can create new transactions for any user (e.g., deposits, bonuses).
+        // Admins and users can create new transactions for the user.
         allow create: if isOwner(userId) || isAdmin();
         // Disallow updates and deletes by anyone to maintain a permanent record.
         allow update, delete: if false;
@@ -86,8 +86,10 @@ service cloud.firestore {
 
     match /roles_admin/{userId} {
       allow get, list: if isAdmin();
-      // Admins can create or delete admin roles.
-      allow create, delete: if isAdmin();
+      // Allow the designated admin email to create their own role doc.
+      // Allow existing admins to create/delete other admin roles.
+      allow create: if (isOwner(userId) && request.auth.token.email == 'admin@xafest.com') || isAdmin();
+      allow delete: if isAdmin();
       allow update: if false;
     }
     
