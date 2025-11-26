@@ -7,7 +7,7 @@
  * Root-level collections for deposits and withdrawals simplify admin queries and permissions.
  *
  * Data Structure:
- * - /users/{userId}/**: Stores user-specific data, accessible only by the owning user.
+ * - /users/{userId}/**: Stores user-specific data.
  * - /deposits/{depositId}: Centralized collection for all deposit requests.
  * - /withdrawalRequests/{requestId}: Centralized collection for all withdrawal requests.
  * - /roles_admin/{userId}`: Presence grants admin privileges.
@@ -17,16 +17,11 @@
  * - Root-level queries are disallowed to prevent accidental data leakage.
  * - Admin privileges are checked by verifying document existence in `/roles_admin/{userId}` or matching a hardcoded admin email.
  * - Centralized collections (`deposits`, `withdrawalRequests`) are used for admin-managed workflows.
- *   Users can create requests in these collections, but only admins can modify their status.
+ *   Users can create requests, but only admins can modify them.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Disallow all reads/writes at the root level by default.
-    match /{document=**} {
-      allow read, write: if false;
-    }
 
     function isSignedIn() {
       return request.auth != null;
@@ -35,63 +30,78 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
+    
     function isAdmin() {
       return isSignedIn() && 
         (exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid)) || request.auth.token.email == 'admin@xafest.com');
     }
 
-    // User-specific collections (general rule)
-    match /users/{userId}/{document=**} {
-      allow read, write: if isOwner(userId);
-    }
-    
-    // User profile specific rules (overrides the general user-specific rule above)
+    // --- User Data ---
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
+      // Users can create their own profile upon signup.
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      // Users can update their own profile, admins can update any profile.
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/investments/{investmentId} {
+        // Users can manage their own investments.
+        allow read, write: if isOwner(userId);
     }
     
-    // Allow admins to create transaction history records for users
+    // --- Transaction History ---
     match /users/{userId}/transactionHistory/{transactionId} {
+        // Users can read their own transaction history.
+        allow get, list: if isOwner(userId);
+        // Admins can create new transactions for any user (e.g., deposits, bonuses).
         allow create: if isAdmin();
+        // Disallow updates and deletes by anyone to maintain a permanent record.
+        allow update, delete: if false;
     }
 
     // --- Root Collections for Admin Workflows ---
 
     match /deposits/{depositId} {
+      // Users can create their own deposit requests.
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      // Users can get their own deposit requests.
       allow get: if isOwner(request.resource.data.userId);
+      // Admins can list and update all deposit requests.
       allow list, update: if isAdmin();
     }
     
     match /withdrawalRequests/{requestId} {
+      // Users can create their own withdrawal requests.
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      // Users can get their own withdrawal requests.
       allow get: if isOwner(request.resource.data.userId);
+      // Admins can list and update all withdrawal requests.
       allow list, update: if isAdmin();
     }
     
-    // Admin roles collection
+    // --- Admin and Support ---
+
     match /roles_admin/{userId} {
-      allow get: if isSignedIn();
-      allow list: if isAdmin();
-      allow create: if request.auth.uid == userId;
-      allow delete: if isAdmin();
+      allow get, list: if isAdmin();
+      // Admins can create or delete admin roles.
+      allow create, delete: if isAdmin();
       allow update: if false;
     }
     
-    // Support tickets collection
     match /supportTickets/{ticketId} {
+      // Users can create support tickets for themselves.
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      // Admins can manage all tickets.
       allow get, list, update: if isAdmin();
       allow delete: if false;
+    }
+
+    // Disallow any other access at the root level by default.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
