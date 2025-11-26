@@ -27,7 +27,7 @@ import {
   doc,
   writeBatch,
 } from 'firebase/firestore';
-import type { Deposit, UserProfile } from '@/lib/types';
+import type { Deposit } from '@/lib/types';
 import { Skeleton } from '../ui/skeleton';
 import { useUserProfiles } from '@/hooks/useUserProfiles';
 
@@ -134,10 +134,9 @@ export function DepositRequests() {
                     description: `Referral bonus from ${request.userName || 'new user'}`,
                     status: 'completed',
                 });
+                 // Mark first deposit as completed for the user to prevent future bonuses
+                batch.update(userRef, { firstDepositCompleted: true });
             }
-            
-            // Mark first deposit as completed for the user to prevent future bonuses
-            batch.update(userRef, { firstDepositCompleted: true });
         }
 
         // Commit all batched writes
@@ -247,3 +246,5 @@ export function DepositRequests() {
     </div>
   );
 }
+
+    
