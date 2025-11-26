@@ -1,20 +1,20 @@
-"use client";
+'use client';
 
-import { useState } from "react";
+import { useState } from 'react';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Button }from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Check, Copy } from "lucide-react";
-import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { doc } from "firebase/firestore";
-import type { UserProfile } from "@/lib/types";
-import { Skeleton } from "../ui/skeleton";
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Check, Copy } from 'lucide-react';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import type { UserProfile } from '@/lib/types';
+import { Skeleton } from '../ui/skeleton';
 
 export function ReferralInfo() {
   const { user } = useUser();
@@ -28,29 +28,29 @@ export function ReferralInfo() {
 
   const { data: userProfile, isLoading } = useDoc<UserProfile>(userProfileRef);
 
-  const referralCode = userProfile?.referralCode || "";
+  const referralCode = userProfile?.referralCode || '';
 
   const handleCopy = () => {
+    if (!referralCode) return;
     navigator.clipboard.writeText(referralCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000); // Reset after 2 seconds
   };
-  
+
   if (isLoading) {
     return (
-        <Card className="max-w-2xl">
-            <CardHeader>
-                <Skeleton className="h-8 w-1/2" />
-                <Skeleton className="h-4 w-3/4" />
-            </CardHeader>
-            <CardContent>
-                <div className="space-y-4">
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-1/3" />
-                </div>
-            </CardContent>
-        </Card>
-    )
+      <Card className="max-w-2xl">
+        <CardHeader>
+          <Skeleton className="h-8 w-1/2" />
+          <Skeleton className="h-4 w-3/4" />
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <Skeleton className="h-10 w-full" />
+          </div>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
@@ -67,7 +67,7 @@ export function ReferralInfo() {
           <Input type="text" value={referralCode} readOnly />
           <Button variant="outline" size="icon" onClick={handleCopy}>
             {copied ? (
-              <Check className="h-4 w-4" />
+              <Check className="h-4 w-4 text-green-500" />
             ) : (
               <Copy className="h-4 w-4" />
             )}

@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   Table,
@@ -7,24 +7,23 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from '@/components/ui/table';
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
   CardDescription,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import type { TransactionHistory } from "@/lib/types";
+} from '@/components/ui/card';
+import type { TransactionHistory } from '@/lib/types';
 import {
   useUser,
   useFirestore,
   useCollection,
   useMemoFirebase,
-} from "@/firebase";
-import { collection, query, where, orderBy } from "firebase/firestore";
-import { Skeleton } from "../ui/skeleton";
+} from '@/firebase';
+import { collection, query, where, orderBy } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
 
 export function ReferralHistory() {
   const { user } = useUser();
@@ -35,8 +34,8 @@ export function ReferralHistory() {
     if (!user || !firestore) return null;
     return query(
       collection(firestore, `users/${user.uid}/transactionHistory`),
-      where("transactionType", "==", "referral_bonus"),
-      orderBy("transactionDate", "desc")
+      where('transactionType', '==', 'referral_bonus'),
+      orderBy('transactionDate', 'desc')
     );
   }, [user, firestore]);
 
@@ -72,12 +71,13 @@ export function ReferralHistory() {
                       <Skeleton className="h-4 w-24" />
                     </TableCell>
                     <TableCell className="text-right">
-                      <Skeleton className="h-4 w-20" />
+                      <Skeleton className="h-4 w-20 ml-auto" />
                     </TableCell>
                   </TableRow>
                 ))}
               {!isLoading &&
                 referrals &&
+                referrals.length > 0 &&
                 referrals.map((referral) => (
                   <TableRow key={referral.id}>
                     <TableCell className="font-medium">

@@ -8,10 +8,8 @@ import { Label } from '@/components/ui/label';
 import {
   useAuth,
   useFirestore,
-  addDocumentNonBlocking,
-  setDocumentNonBlocking,
   FirestorePermissionError,
-  errorEmitter
+  errorEmitter,
 } from '@/firebase';
 import {
   createUserWithEmailAndPassword,
@@ -44,14 +42,14 @@ export function LoginForm() {
     setLoading(true);
     if (!auth || !firestore) {
       toast({
-        variant: "destructive",
-        title: "Login Failed",
-        description: "Authentication service not available.",
+        variant: 'destructive',
+        title: 'Login Failed',
+        description: 'Authentication service not available.',
       });
       setLoading(false);
       return;
     }
-    
+
     try {
       const userCredential = await signInWithEmailAndPassword(
         auth,
@@ -60,20 +58,15 @@ export function LoginForm() {
       );
 
       if (userCredential.user.email === adminUser.email) {
-        // Ensure the admin role document exists
-        const adminRoleRef = doc(firestore, 'roles_admin', userCredential.user.uid);
-        const adminRoleData = { isAdmin: true };
-        
-        // Use non-blocking write and handle permission errors centrally
-        setDoc(adminRoleRef, adminRoleData).catch((error) => {
-            const permissionError = new FirestorePermissionError({
-                path: adminRoleRef.path,
-                operation: 'create',
-                requestResourceData: adminRoleData,
-            });
-            errorEmitter.emit('permission-error', permissionError);
-        });
-
+        // This is to ensure the role exists on first login.
+        // On subsequent logins, setDoc with merge will just overwrite, which is fine.
+        const adminRoleRef = doc(
+          firestore,
+          'roles_admin',
+          userCredential.user.uid
+        );
+        const adminRoleData = { isAdmin: true, email: adminUser.email };
+        await setDoc(adminRoleRef, adminRoleData, { merge: true });
         router.push('/admin');
       } else {
         router.push('/dashboard');
@@ -119,7 +112,7 @@ export function LoginForm() {
         />
       </div>
       <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? 'Logging in...' : 'Login'}
+        {loading ? <Loader2 className="animate-spin" /> : 'Login'}
       </Button>
     </form>
   );
@@ -145,7 +138,6 @@ export function SignupForm() {
   const [referralMessage, setReferralMessage] = useState<string | null>(null);
   const [isReferralVerified, setIsReferralVerified] = useState(false);
 
-
   const handleVerifyReferral = async () => {
     if (!referralCode || !firestore) {
       setReferralMessage('Please enter a code to verify.');
@@ -157,8 +149,11 @@ export function SignupForm() {
     setReferrerId(null);
 
     const usersRef = collection(firestore, 'users');
-    const q = query(usersRef, where('referralCode', '==', referralCode.trim().toUpperCase()));
-    
+    const q = query(
+      usersRef,
+      where('referralCode', '==', referralCode.trim().toUpperCase())
+    );
+
     try {
       const querySnapshot = await getDocs(q);
       if (querySnapshot.empty) {
@@ -167,11 +162,13 @@ export function SignupForm() {
         const referrerDoc = querySnapshot.docs[0];
         setReferrerId(referrerDoc.id);
         const referrerData = referrerDoc.data();
-        setReferralMessage(`Code verified for: ${referrerData.firstName} ${referrerData.lastName}`);
+        setReferralMessage(
+          `Code verified for: ${referrerData.firstName} ${referrerData.lastName}`
+        );
         setIsReferralVerified(true);
       }
     } catch (error) {
-      console.error("Referral verification failed:", error);
+      console.error('Referral verification failed:', error);
       setReferralMessage('Could not verify code. Please try again.');
     } finally {
       setIsVerifying(false);
@@ -193,13 +190,14 @@ export function SignupForm() {
     }
 
     if (referralCode && !isReferralVerified) {
-        toast({
-            variant: 'destructive',
-            title: 'Unverified Referral Code',
-            description: 'Please verify the referral code before creating an account.',
-        });
-        setLoading(false);
-        return;
+      toast({
+        variant: 'destructive',
+        title: 'Unverified Referral Code',
+        description:
+          'Please verify the referral code before creating an account.',
+      });
+      setLoading(false);
+      return;
     }
 
     try {
@@ -233,41 +231,42 @@ export function SignupForm() {
       });
       router.push('/dashboard');
     } catch (error: any) {
-        if (error.code && error.code.startsWith('auth/')) {
-            let description = 'An unexpected error occurred. Please try again.';
-            if (error.code === 'auth/email-already-in-use') {
-                description = 'This email address is already in use. Please use a different email or log in.';
-            } else if (error.message) {
-                description = error.message;
-            }
-            toast({
-                variant: 'destructive',
-                title: 'Signup Failed',
-                description: description,
-            });
-        } else {
-            // This is likely a Firestore permission error
-            const userDocData = {
-                id: 'new-user-placeholder-id',
-                email: email,
-                firstName: firstName,
-                lastName: lastName,
-                phone: phone,
-                dateOfBirth: dateOfBirth,
-                signupDate: new Date().toISOString(),
-                isAdmin: false,
-                referralCode: 'TEMPCODE',
-                referredBy: referrerId,
-                firstDepositCompleted: false,
-            };
-
-            const permissionError = new FirestorePermissionError({
-                path: 'users/new-user-placeholder-id',
-                operation: 'create',
-                requestResourceData: userDocData,
-            });
-            errorEmitter.emit('permission-error', permissionError);
+      if (error.code && error.code.startsWith('auth/')) {
+        let description = 'An unexpected error occurred. Please try again.';
+        if (error.code === 'auth/email-already-in-use') {
+          description =
+            'This email address is already in use. Please use a different email or log in.';
+        } else if (error.message) {
+          description = error.message;
         }
+        toast({
+          variant: 'destructive',
+          title: 'Signup Failed',
+          description: description,
+        });
+      } else {
+        // This is likely a Firestore permission error
+        const userDocData = {
+          id: 'new-user-placeholder-id',
+          email: email,
+          firstName: firstName,
+          lastName: lastName,
+          phone: phone,
+          dateOfBirth: dateOfBirth,
+          signupDate: new Date().toISOString(),
+          isAdmin: false,
+          referralCode: 'TEMPCODE',
+          referredBy: referrerId,
+          firstDepositCompleted: false,
+        };
+
+        const permissionError = new FirestorePermissionError({
+          path: 'users/new-user-placeholder-id',
+          operation: 'create',
+          requestResourceData: userDocData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      }
     } finally {
       setLoading(false);
     }
@@ -344,7 +343,7 @@ export function SignupForm() {
       <div className="grid gap-2">
         <Label htmlFor="referral-code">Referral Code (Optional)</Label>
         <div className="flex items-center gap-2">
-            <Input
+          <Input
             id="referral-code"
             type="text"
             placeholder="Enter referral code"
@@ -354,20 +353,40 @@ export function SignupForm() {
               setIsReferralVerified(false);
               setReferralMessage(null);
             }}
-            />
-            <Button type="button" variant="outline" onClick={handleVerifyReferral} disabled={isVerifying || !referralCode}>
-                {isVerifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                <span className="ml-2 hidden sm:inline">Verify</span>
-            </Button>
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleVerifyReferral}
+            disabled={isVerifying || !referralCode}
+          >
+            {isVerifying ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              'Verify'
+            )}
+          </Button>
         </div>
         {referralMessage && (
-            <p className={`text-sm ${isReferralVerified ? 'text-green-500' : 'text-destructive'}`}>
-                {referralMessage}
-            </p>
+          <p
+            className={`text-sm ${
+              isReferralVerified ? 'text-green-500' : 'text-destructive'
+            }`}
+          >
+            {referralMessage}
+          </p>
         )}
       </div>
-      <Button type="submit" className="w-full" disabled={loading || (!!referralCode && !isReferralVerified)}>
-        {loading ? 'Creating account...' : 'Create an account'}
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={loading || (!!referralCode && !isReferralVerified)}
+      >
+        {loading ? (
+          <Loader2 className="animate-spin" />
+        ) : (
+          'Create an account'
+        )}
       </Button>
     </form>
   );
