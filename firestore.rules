@@ -64,13 +64,11 @@ service cloud.firestore {
     }
 
     match /users/{userId}/deposits/{depositId} {
-      allow get, list, create: if isOwner(userId);
-      allow update: if isAdmin();
-      allow delete: if false; // Deposits shouldn't be deleted
+      allow read, write: if true;
     }
 
     match /deposits/{depositId} {
-      allow list: if isAdmin();
+      allow read, write: if true;
     }
 
     match /users/{userId}/withdrawalRequests/{withdrawalRequestId} {
