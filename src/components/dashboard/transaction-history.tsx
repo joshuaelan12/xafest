@@ -49,8 +49,6 @@ function getTypeInfo(type: TransactionHistoryType["transactionType"]) {
       return { className: "text-green-500", sign: "+" };
     case "profit":
       return { className: "text-green-500", sign: "+" };
-    case "referral_bonus":
-        return { className: "text-yellow-500", sign: "+" };
     default:
       return { className: "", sign: "" };
   }

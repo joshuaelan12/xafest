@@ -27,7 +27,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
-import { UserProfile } from '@/lib/types';
 
 const MINIMUM_DEPOSIT = 4500;
 const PAYMENT_NUMBER = '680312275';
@@ -41,15 +40,8 @@ export function DepositForm() {
   const [loading, setLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  const userProfileRef = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return doc(firestore, `users/${user.uid}`);
-  }, [user, firestore]);
-  
-  const { data: userProfile } = useDoc<UserProfile>(userProfileRef);
-
   const handleDepositConfirmation = async () => {
-    if (!user || !firestore || !userProfile) {
+    if (!user || !firestore) {
       toast({
         variant: 'destructive',
         title: 'Not Authenticated',
@@ -79,7 +71,6 @@ export function DepositForm() {
         amount: depositAmount,
         depositDate: new Date().toISOString(),
         status: 'pending',
-        referredBy: userProfile.referredBy, // Carry over the referral info
       });
 
       toast({

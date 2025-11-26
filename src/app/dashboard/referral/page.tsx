@@ -1,18 +1,22 @@
 import { PageHeader } from "@/components/shared/page-header";
-import { ReferralInfo } from "@/components/dashboard/referral-info";
-import { ReferralHistory } from "@/components/dashboard/referral-history";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export default function ReferralPage() {
   return (
     <div>
       <PageHeader
-        title="Refer a Friend"
-        description="Share your code to earn bonuses when your friends invest."
+        title="Referral Program"
+        description="This feature is currently disabled."
       />
-      <div className="space-y-8">
-        <ReferralInfo />
-        <ReferralHistory />
-      </div>
+      <Card>
+          <CardHeader>
+              <CardTitle>Feature Not Available</CardTitle>
+              <CardDescription>The referral program is not active at this time. Please check back later.</CardDescription>
+          </CardHeader>
+          <CardContent>
+              <p>We are working on improving our services. Thank you for your understanding.</p>
+          </CardContent>
+      </Card>
     </div>
   );
 }

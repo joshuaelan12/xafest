@@ -40,18 +40,6 @@
         "isAdmin": {
           "type": "boolean",
           "description": "Indicates whether the user is an administrator."
-        },
-        "referralCode": {
-          "type": "string",
-          "description": "The user's unique referral code."
-        },
-        "referredBy": {
-          "type": ["string", "null"],
-          "description": "The UID of the user who referred this user."
-        },
-        "firstDepositCompleted": {
-            "type": "boolean",
-            "description": "Indicates if the user has completed their first deposit. This is set to true after their first deposit is approved to prevent duplicate referral bonuses."
         }
       },
       "required": [
@@ -62,9 +50,7 @@
         "phone",
         "dateOfBirth",
         "signupDate",
-        "isAdmin",
-        "referralCode",
-        "firstDepositCompleted"
+        "isAdmin"
       ]
     },
     "Investment": {
@@ -177,7 +163,7 @@
         },
         "transactionType": {
           "type": "string",
-          "description": "Type of transaction (e.g., investment, withdrawal, profit distribution, deposit, referral_bonus)."
+          "description": "Type of transaction (e.g., investment, withdrawal, profit distribution, deposit)."
         },
         "amount": {
           "type": "number",
@@ -277,10 +263,6 @@
         "status": {
           "type": "string",
           "description": "Status of the deposit (e.g., pending, completed, failed)."
-        },
-        "referredBy": {
-          "type": ["string", "null"],
-          "description": "The UID of the user who referred the depositing user. Copied from the user's profile at the time of deposit."
         }
       },
       "required": ["id", "userId", "amount", "depositDate", "status"]

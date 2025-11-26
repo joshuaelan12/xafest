@@ -41,11 +41,7 @@ import { useUserProfiles } from '@/hooks/useUserProfiles';
 type DepositWithUser = Deposit & {
   userName?: string;
   userEmail?: string;
-  referredBy?: string | null;
-  firstDepositCompleted?: boolean;
 };
-
-const REFERRAL_BONUS_RATE = 0.3; // 30%
 
 export function DepositRequests() {
   const firestore = useFirestore();
@@ -53,7 +49,6 @@ export function DepositRequests() {
 
   const depositsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    // Use collectionGroup to query all 'deposits' collections
     return query(
       collectionGroup(firestore, 'deposits'),
       where('status', '==', 'pending')
@@ -67,9 +62,6 @@ export function DepositRequests() {
     if (requests) {
       requests.forEach((r) => {
         ids.add(r.userId);
-        if (r.referredBy) {
-          ids.add(r.referredBy);
-        }
       });
     }
     return Array.from(ids);
@@ -87,8 +79,6 @@ export function DepositRequests() {
           ? `${profile.firstName} ${profile.lastName}`
           : 'Unknown User',
         userEmail: profile ? profile.email : 'N/A',
-        referredBy: profile?.referredBy,
-        firstDepositCompleted: profile?.firstDepositCompleted,
       };
     });
   }, [requests, profiles]);
@@ -100,17 +90,13 @@ export function DepositRequests() {
     if (!firestore || !request.userId) return;
 
     const batch = writeBatch(firestore);
-    // Correctly reference the deposit document in its subcollection
     const depositRef = doc(firestore, `users/${request.userId}/deposits/${request.id}`);
 
     // 1. Update deposit status
     batch.update(depositRef, { status: action });
 
-    // 2. If completed, handle transaction history and referral bonus
+    // 2. If completed, create transaction history
     if (action === 'completed') {
-      const userRef = doc(firestore, `users/${request.userId}`);
-
-      // Create deposit transaction history for the user
       const historyRef = doc(
         collection(firestore, `users/${request.userId}/transactionHistory`)
       );
@@ -123,28 +109,6 @@ export function DepositRequests() {
         description: 'Deposit approved and credited',
         status: 'completed',
       });
-
-      // Handle referral bonus if this is the user's first deposit
-      if (request.referredBy && !request.firstDepositCompleted) {
-        const referrerId = request.referredBy;
-        const bonusAmount = request.amount * REFERRAL_BONUS_RATE;
-
-        // Create bonus transaction history for the referrer
-        const bonusHistoryRef = doc(
-          collection(firestore, `users/${referrerId}/transactionHistory`)
-        );
-        batch.set(bonusHistoryRef, {
-          id: bonusHistoryRef.id,
-          userId: referrerId,
-          transactionType: 'referral_bonus',
-          amount: bonusAmount,
-          transactionDate: new Date().toISOString(),
-          description: `Referral bonus from ${request.userName || 'new user'}`,
-          status: 'completed',
-        });
-        // Mark first deposit as completed for the user to prevent future bonuses
-        batch.update(userRef, { firstDepositCompleted: true });
-      }
     }
 
     // Commit all batched writes

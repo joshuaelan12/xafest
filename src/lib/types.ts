@@ -4,7 +4,7 @@
 export type TransactionHistory = {
     id: string;
     userId: string;
-    transactionType: 'investment' | 'withdrawal' | 'profit' | 'deposit' | 'referral_bonus';
+    transactionType: 'investment' | 'withdrawal' | 'profit' | 'deposit';
     amount: number;
     transactionDate: string;
     description: string;
@@ -37,7 +37,6 @@ export type Deposit = {
     amount: number;
     depositDate: string;
     status: 'pending' | 'completed' | 'failed';
-    referredBy?: string | null;
 };
 
 export type UserProfile = {
@@ -49,9 +48,6 @@ export type UserProfile = {
     dateOfBirth: string;
     signupDate: string;
     isAdmin: boolean;
-    referralCode: string;
-    referredBy?: string | null;
-    firstDepositCompleted: boolean;
 }
 
 export type SupportTicket = {

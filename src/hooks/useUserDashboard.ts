@@ -56,7 +56,7 @@ export function useUserDashboard() {
       transactions
         ?.filter(
           (t) =>
-            (t.transactionType === 'profit' || t.transactionType === 'referral_bonus') &&
+            t.transactionType === 'profit' &&
             t.status === 'completed'
         )
         .reduce((acc, t) => acc + t.amount, 0) ?? 0;
@@ -66,8 +66,7 @@ export function useUserDashboard() {
         if (t.status === 'completed') {
           if (
             t.transactionType === 'deposit' ||
-            t.transactionType === 'profit' ||
-            t.transactionType === 'referral_bonus'
+            t.transactionType === 'profit'
           ) {
             return acc + t.amount;
           }

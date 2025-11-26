@@ -46,7 +46,6 @@ const navItems = [
   { href: '/dashboard/invest', icon: TrendingUp, label: 'Invest' },
   { href: '/dashboard/deposit', icon: Wallet, label: 'Deposit' },
   { href: '/dashboard/recommendation', icon: Bot, label: 'AI Advisor' },
-  { href: '/dashboard/referral', icon: UserPlus, label: 'Referral' },
   { href: '/dashboard/history', icon: History, label: 'History' },
   { href: '/dashboard/withdraw', icon: Landmark, label: 'Withdraw' },
 ];
