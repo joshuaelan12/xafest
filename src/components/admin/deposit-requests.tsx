@@ -84,21 +84,21 @@ export function DepositRequests() {
     const depositRef = doc(firestore, `deposits/${request.id}`);
     batch.update(depositRef, { status: action });
 
-    // 2. If completed, create a transaction history record for the user
-    if (action === 'completed') {
-        const transactionRef = doc(collection(firestore, `users/${request.userId}/transactionHistory`));
-        batch.set(transactionRef, {
-            id: transactionRef.id,
-            userId: request.userId,
-            transactionType: 'deposit',
-            amount: request.amount,
-            transactionDate: new Date().toISOString(),
-            description: 'Deposit completed',
-            status: 'completed',
-        });
-    }
-
     try {
+        // 2. If completed, create a transaction history record for the user
+        if (action === 'completed') {
+            const transactionRef = doc(collection(firestore, `users/${request.userId}/transactionHistory`));
+            batch.set(transactionRef, {
+                id: transactionRef.id,
+                userId: request.userId,
+                transactionType: 'deposit',
+                amount: request.amount,
+                transactionDate: new Date().toISOString(),
+                description: 'Deposit completed',
+                status: 'completed',
+            });
+        }
+        
         // 3. If completed, handle referral bonus
         if (action === 'completed') {
             const userRef = doc(firestore, `users/${request.userId}`);
@@ -114,13 +114,10 @@ export function DepositRequests() {
                     )
                 );
                 
-                // This logic assumes we only award bonus on the very first deposit.
-                // Since this is the one being approved, the count of previous completed deposits should be 0.
                 if (userDeposits.empty) { 
                     const referrerId = userData.referredBy;
                     const bonusAmount = request.amount * REFERRAL_BONUS_RATE;
 
-                    // Add bonus transaction to referrer's history
                     const bonusTransactionRef = doc(collection(firestore, `users/${referrerId}/transactionHistory`));
                     batch.set(bonusTransactionRef, {
                         id: bonusTransactionRef.id,
@@ -132,7 +129,6 @@ export function DepositRequests() {
                         status: 'completed',
                     });
 
-                    // Mark the referral record as bonus awarded
                     const referralsRef = collection(firestore, `users/${referrerId}/referrals`);
                     const referralQuery = query(referralsRef, where("referredUserId", "==", request.userId));
                     const referralSnapshot = await getDocs(referralQuery);
