@@ -17,9 +17,10 @@ import { useUserDashboard } from '@/hooks/useUserDashboard';
 import {
   useFirestore,
   useUser,
-  addDocumentNonBlocking,
+  FirestorePermissionError,
+  errorEmitter
 } from '@/firebase';
-import { collection, serverTimestamp, doc } from 'firebase/firestore';
+import { collection, doc, writeBatch } from 'firebase/firestore';
 import { addDays } from 'date-fns';
 import {
   AlertDialog,
@@ -82,60 +83,57 @@ export function InvestmentPlanCard({
       return;
     }
 
-    try {
-      const investmentDate = new Date();
-      const maturityDate = addDays(investmentDate, plan.durationDays);
-      
-      const investmentsRef = collection(firestore, `users/${user.uid}/investments`);
-      const newInvestmentRef = doc(investmentsRef);
+    const batch = writeBatch(firestore);
+    const investmentDate = new Date();
+    const maturityDate = addDays(investmentDate, plan.durationDays);
+    
+    // 1. Create the investment document
+    const investmentsRef = collection(firestore, `users/${user.uid}/investments`);
+    const newInvestmentRef = doc(investmentsRef);
+    const investmentData = {
+      id: newInvestmentRef.id,
+      userId: user.uid,
+      planName: plan.name,
+      amount: plan.investmentAmount,
+      investmentDate: investmentDate.toISOString(),
+      maturityDate: maturityDate.toISOString(),
+      roiRate: plan.dailyRoi,
+      status: 'active',
+    };
+    batch.set(newInvestmentRef, investmentData);
 
+    // 2. Create the corresponding transaction history document
+    const transactionHistoryRef = collection(firestore, `users/${user.uid}/transactionHistory`);
+    const newTransactionRef = doc(transactionHistoryRef);
+    const transactionData = {
+      id: newTransactionRef.id,
+      userId: user.uid,
+      transactionType: 'investment',
+      amount: plan.investmentAmount,
+      transactionDate: investmentDate.toISOString(),
+      description: `Investment in ${plan.name}`,
+      status: 'completed',
+    };
+    batch.set(newTransactionRef, transactionData);
 
-      const investmentData = {
-        id: newInvestmentRef.id,
-        userId: user.uid,
-        planName: plan.name,
-        amount: plan.investmentAmount,
-        investmentDate: investmentDate.toISOString(),
-        maturityDate: maturityDate.toISOString(),
-        roiRate: plan.dailyRoi,
-        status: 'active',
-      };
-      
-      await addDocumentNonBlocking(investmentsRef, investmentData);
-
-      const transactionHistoryRef = collection(
-        firestore,
-        `users/${user.uid}/transactionHistory`
-      );
-      const newTransactionRef = doc(transactionHistoryRef);
-
-      const transactionData = {
-        id: newTransactionRef.id,
-        userId: user.uid,
-        transactionType: 'investment',
-        amount: plan.investmentAmount,
-        transactionDate: investmentDate.toISOString(),
-        description: `Investment in ${plan.name}`,
-        status: 'completed',
-      };
-
-      await addDocumentNonBlocking(transactionHistoryRef, transactionData);
-
-      toast({
-        title: 'Investment Successful',
-        description: `You have successfully invested in the ${plan.name}.`,
-      });
-    } catch (error) {
-      console.error('Investment failed:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Investment Failed',
-        description: 'An unexpected error occurred. Please try again.',
-      });
-    } finally {
+    // 3. Commit the batch
+    batch.commit().then(() => {
+        toast({
+            title: 'Investment Successful',
+            description: `You have successfully invested in the ${plan.name}.`,
+        });
+    }).catch((error) => {
+        console.error('Investment failed:', error);
+        const permissionError = new FirestorePermissionError({
+          path: `users/${user.uid}/investments`,
+          operation: 'write',
+          requestResourceData: { investmentData, transactionData }
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    }).finally(() => {
         setIsDialogOpen(false);
         setIsAgreed(false);
-    }
+    });
   };
 
   return (

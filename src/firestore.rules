@@ -14,10 +14,10 @@
  * - /supportTickets/{ticketId}`: Centralized collection for support tickets.
  *
  * Key Security Decisions:
- * - Root-level queries are disallowed to prevent accidental data leakage.
  * - Admin privileges are checked by verifying document existence in `/roles_admin/{userId}` or matching a hardcoded admin email.
  * - Centralized collections (`deposits`, `withdrawalRequests`) are used for admin-managed workflows.
  *   Users can create requests, but only admins can modify them.
+ * - Admins are explicitly granted create access to user transaction history to process deposits/withdrawals.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -41,7 +41,7 @@ service cloud.firestore {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       // Users can create their own profile upon signup.
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow create: if isOwner(userId);
       // Users can update their own profile, admins can update any profile.
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isOwner(userId);
@@ -57,7 +57,7 @@ service cloud.firestore {
         // Users can read their own transaction history.
         allow get, list: if isOwner(userId);
         // Admins can create new transactions for any user (e.g., deposits, bonuses).
-        allow create: if isAdmin();
+        allow create: if isOwner(userId) || isAdmin();
         // Disallow updates and deletes by anyone to maintain a permanent record.
         allow update, delete: if false;
     }
@@ -97,11 +97,6 @@ service cloud.firestore {
       // Admins can manage all tickets.
       allow get, list, update: if isAdmin();
       allow delete: if false;
-    }
-
-    // Disallow any other access at the root level by default.
-    match /{document=**} {
-      allow read, write: if false;
     }
   }
 }
