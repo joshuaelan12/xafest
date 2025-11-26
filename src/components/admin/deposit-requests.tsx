@@ -97,70 +97,64 @@ export function DepositRequests() {
 
     const batch = writeBatch(firestore);
     const depositRef = doc(firestore, `deposits/${request.id}`);
+    const updateData = { status: action };
 
-    try {
-        // 1. Update deposit status
-        batch.update(depositRef, { status: action });
+    // 1. Update deposit status
+    batch.update(depositRef, updateData);
 
-        // 2. If completed, handle transaction history and referral bonus
-        if (action === 'completed') {
-            const userRef = doc(firestore, `users/${request.userId}`);
+    // 2. If completed, handle transaction history and referral bonus
+    if (action === 'completed') {
+        const userRef = doc(firestore, `users/${request.userId}`);
 
-            // Create deposit transaction history for the user
-            const historyRef = doc(collection(firestore, `users/${request.userId}/transactionHistory`));
-            batch.set(historyRef, {
-                id: historyRef.id,
-                userId: request.userId,
-                transactionType: 'deposit',
-                amount: request.amount,
+        // Create deposit transaction history for the user
+        const historyRef = doc(collection(firestore, `users/${request.userId}/transactionHistory`));
+        batch.set(historyRef, {
+            id: historyRef.id,
+            userId: request.userId,
+            transactionType: 'deposit',
+            amount: request.amount,
+            transactionDate: new Date().toISOString(),
+            description: 'Deposit approved and credited',
+            status: 'completed',
+        });
+
+        // Handle referral bonus if this is the user's first deposit
+        if (request.referredBy && !request.firstDepositCompleted) {
+            const referrerId = request.referredBy;
+            const bonusAmount = request.amount * REFERRAL_BONUS_RATE;
+
+            // Create bonus transaction history for the referrer
+            const bonusHistoryRef = doc(collection(firestore, `users/${referrerId}/transactionHistory`));
+            batch.set(bonusHistoryRef, {
+                id: bonusHistoryRef.id,
+                userId: referrerId,
+                transactionType: 'referral_bonus',
+                amount: bonusAmount,
                 transactionDate: new Date().toISOString(),
-                description: 'Deposit approved and credited',
+                description: `Referral bonus from ${request.userName || 'new user'}`,
                 status: 'completed',
             });
-
-            // Handle referral bonus if this is the user's first deposit
-            if (request.referredBy && !request.firstDepositCompleted) {
-                const referrerId = request.referredBy;
-                const bonusAmount = request.amount * REFERRAL_BONUS_RATE;
-
-                // Create bonus transaction history for the referrer
-                const bonusHistoryRef = doc(collection(firestore, `users/${referrerId}/transactionHistory`));
-                batch.set(bonusHistoryRef, {
-                    id: bonusHistoryRef.id,
-                    userId: referrerId,
-                    transactionType: 'referral_bonus',
-                    amount: bonusAmount,
-                    transactionDate: new Date().toISOString(),
-                    description: `Referral bonus from ${request.userName || 'new user'}`,
-                    status: 'completed',
-                });
-                 // Mark first deposit as completed for the user to prevent future bonuses
-                batch.update(userRef, { firstDepositCompleted: true });
-            }
+             // Mark first deposit as completed for the user to prevent future bonuses
+            batch.update(userRef, { firstDepositCompleted: true });
         }
+    }
 
-        // Commit all batched writes
-        await batch.commit();
-
+    // Commit all batched writes
+    batch.commit()
+      .then(() => {
         toast({
             title: `Request ${action}`,
             description: `The deposit request has been successfully updated to ${action}.`,
         });
-
-    } catch(error: any) {
-        console.error("Error processing deposit action:", error);
+      })
+      .catch((error: any) => {
         const permissionError = new FirestorePermissionError({
           path: `batch write for deposit ${request.id}`,
           operation: 'write',
           requestResourceData: { status: action },
         });
         errorEmitter.emit('permission-error', permissionError);
-        toast({
-          variant: "destructive",
-          title: "Action failed",
-          description: error.message || "Could not update the deposit status. Check permissions and data consistency.",
-        });
-    }
+      });
   };
 
   const showLoading = isLoading || (requests && requests.length > 0 && profilesLoading);
@@ -246,5 +240,3 @@ export function DepositRequests() {
     </div>
   );
 }
-
-    
