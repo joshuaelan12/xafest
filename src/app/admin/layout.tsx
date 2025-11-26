@@ -35,7 +35,7 @@ import {
 import { Logo } from "@/components/logo"
 import { useAuth, useUser } from "@/firebase"
 import { signOut } from "firebase/auth"
-import React, { useEffect, useState } from "react"
+import React, { useEffect } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
 
 const navItems = [
@@ -54,11 +54,6 @@ export default function AdminLayout({
   const router = useRouter();
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -78,64 +73,40 @@ export default function AdminLayout({
 
   const isAuthorizedAdmin = !isUserLoading && user?.email === 'admin@xafest.com';
 
-  if (!isClient || isUserLoading) {
-    return (
-        <div className="flex h-screen w-full">
-            <div className="hidden md:flex flex-col w-64 border-r bg-sidebar">
-                <div className="p-4"><Skeleton className="h-8 w-32" /></div>
-                <div className="p-4 space-y-4">
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                </div>
-            </div>
-            <div className="flex-1 flex flex-col">
-                <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6">
-                     <Skeleton className="h-8 w-8 md:hidden" />
-                    <div className="w-full flex-1"></div>
-                     <Skeleton className="h-8 w-8 rounded-full" />
-                </header>
-                <main className="flex-1 p-6">
-                    <div className="flex items-center justify-center h-full">
-                         <div className="text-center">
-                            <p className="text-lg font-semibold">Loading...</p>
-                            <p className="text-muted-foreground">Please wait.</p>
-                        </div>
-                    </div>
-                </main>
+  const renderLoadingState = (message: string, description: string) => (
+    <div className="flex h-screen w-full">
+        <div className="hidden md:flex flex-col w-64 border-r bg-sidebar">
+            <div className="p-4"><Skeleton className="h-8 w-32" /></div>
+            <div className="p-4 space-y-4">
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
             </div>
         </div>
-    )
+        <div className="flex-1 flex flex-col">
+            <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6">
+                  <Skeleton className="h-8 w-8 md:hidden" />
+                <div className="w-full flex-1"></div>
+                  <Skeleton className="h-8 w-8 rounded-full" />
+            </header>
+            <main className="flex-1 p-6">
+                <div className="flex items-center justify-center h-full">
+                      <div className="text-center">
+                        <p className="text-lg font-semibold">{message}</p>
+                        <p className="text-muted-foreground">{description}</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+  );
+
+  if (isUserLoading) {
+    return renderLoadingState("Loading...", "Please wait.");
   }
   
   if (!isAuthorizedAdmin) {
-    return (
-        <div className="flex h-screen w-full">
-            <div className="hidden md:flex flex-col w-64 border-r bg-sidebar">
-                <div className="p-4"><Skeleton className="h-8 w-32" /></div>
-                <div className="p-4 space-y-4">
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                </div>
-            </div>
-            <div className="flex-1 flex flex-col">
-                <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6">
-                     <Skeleton className="h-8 w-8 md:hidden" />
-                    <div className="w-full flex-1"></div>
-                     <Skeleton className="h-8 w-8 rounded-full" />
-                </header>
-                <main className="flex-1 p-6">
-                    <div className="flex items-center justify-center h-full">
-                        <div className="text-center">
-                            <p className="text-lg font-semibold">Verifying credentials...</p>
-                            <p className="text-muted-foreground">Please wait while we check your access rights.</p>
-                        </div>
-                    </div>
-                </main>
-            </div>
-        </div>
-    )
+    return renderLoadingState("Verifying credentials...", "Please wait while we check your access rights.");
   }
 
   return (
