@@ -7,7 +7,7 @@ import {
   useMemoFirebase,
 } from '@/firebase';
 import { Investment, TransactionHistory, WithdrawalRequest } from '@/lib/types';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { useMemo } from 'react';
 
 export function useUserDashboard() {
@@ -32,7 +32,10 @@ export function useUserDashboard() {
 
   const transactionsQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return collection(firestore, `users/${user.uid}/transactionHistory`);
+    return query(
+        collection(firestore, `users/${user.uid}/transactionHistory`),
+        orderBy("transactionDate", "desc")
+    );
   }, [user, firestore]);
 
   const { data: investments, isLoading: investmentsLoading } =
@@ -78,14 +81,10 @@ export function useUserDashboard() {
         return acc;
       }, 0) ?? 0;
 
-    // Mock ROI for now as it's complex to calculate from this data
-    const monthlyRoi = 5.5;
-
     return {
       totalInvestment,
       totalProfit,
       pendingWithdrawals,
-      monthlyRoi,
       accountBalance,
     };
   }, [investments, withdrawals, transactions]);
