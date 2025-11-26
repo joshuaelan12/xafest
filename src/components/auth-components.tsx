@@ -28,6 +28,7 @@ import {
 import React, { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { adminUser } from '@/lib/data';
+import { Check, Loader2 } from 'lucide-react';
 
 export function LoginForm() {
   const router = useRouter();
@@ -135,13 +136,51 @@ export function SignupForm() {
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
-  const [referralCode, setReferralCode] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // States for referral verification
+  const [referralCode, setReferralCode] = useState('');
+  const [referrerId, setReferrerId] = useState<string | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [referralMessage, setReferralMessage] = useState<string | null>(null);
+  const [isReferralVerified, setIsReferralVerified] = useState(false);
+
+
+  const handleVerifyReferral = async () => {
+    if (!referralCode || !firestore) {
+      setReferralMessage('Please enter a code to verify.');
+      return;
+    }
+    setIsVerifying(true);
+    setReferralMessage(null);
+    setIsReferralVerified(false);
+    setReferrerId(null);
+
+    const usersRef = collection(firestore, 'users');
+    const q = query(usersRef, where('referralCode', '==', referralCode.trim().toUpperCase()));
+    
+    try {
+      const querySnapshot = await getDocs(q);
+      if (querySnapshot.empty) {
+        setReferralMessage('This referral code is not valid.');
+      } else {
+        const referrerDoc = querySnapshot.docs[0];
+        setReferrerId(referrerDoc.id);
+        const referrerData = referrerDoc.data();
+        setReferralMessage(`Code verified for: ${referrerData.firstName} ${referrerData.lastName}`);
+        setIsReferralVerified(true);
+      }
+    } catch (error) {
+      console.error("Referral verification failed:", error);
+      setReferralMessage('Could not verify code. Please try again.');
+    } finally {
+      setIsVerifying(false);
+    }
+  };
 
   const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
-    let referrerId: string | null = null;
 
     if (!firestore) {
       toast({
@@ -153,21 +192,14 @@ export function SignupForm() {
       return;
     }
 
-    // Validate referral code if provided
-    if (referralCode) {
-      const usersRef = collection(firestore, 'users');
-      const q = query(usersRef, where('referralCode', '==', referralCode));
-      const querySnapshot = await getDocs(q);
-      if (querySnapshot.empty) {
+    if (referralCode && !isReferralVerified) {
         toast({
-          variant: 'destructive',
-          title: 'Invalid Referral Code',
-          description: 'The referral code you entered does not exist.',
+            variant: 'destructive',
+            title: 'Unverified Referral Code',
+            description: 'Please verify the referral code before creating an account.',
         });
         setLoading(false);
         return;
-      }
-      referrerId = querySnapshot.docs[0].id;
     }
 
     try {
@@ -196,7 +228,6 @@ export function SignupForm() {
         firstDepositCompleted: false, // Initialize this flag
       };
 
-      // Create the user profile document non-blockingly
       setDocumentNonBlocking(userDocRef, userDocData, { merge: false });
 
       toast({
@@ -292,15 +323,30 @@ export function SignupForm() {
       </div>
       <div className="grid gap-2">
         <Label htmlFor="referral-code">Referral Code (Optional)</Label>
-        <Input
-          id="referral-code"
-          type="text"
-          placeholder="Enter referral code"
-          value={referralCode}
-          onChange={(e) => setReferralCode(e.target.value)}
-        />
+        <div className="flex items-center gap-2">
+            <Input
+            id="referral-code"
+            type="text"
+            placeholder="Enter referral code"
+            value={referralCode}
+            onChange={(e) => {
+              setReferralCode(e.target.value);
+              setIsReferralVerified(false);
+              setReferralMessage(null);
+            }}
+            />
+            <Button type="button" variant="outline" onClick={handleVerifyReferral} disabled={isVerifying || !referralCode}>
+                {isVerifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                <span className="ml-2 hidden sm:inline">Verify</span>
+            </Button>
+        </div>
+        {referralMessage && (
+            <p className={`text-sm ${isReferralVerified ? 'text-green-500' : 'text-destructive'}`}>
+                {referralMessage}
+            </p>
+        )}
       </div>
-      <Button type="submit" className="w-full" disabled={loading}>
+      <Button type="submit" className="w-full" disabled={loading || (!!referralCode && !isReferralVerified)}>
         {loading ? 'Creating account...' : 'Create an account'}
       </Button>
     </form>
