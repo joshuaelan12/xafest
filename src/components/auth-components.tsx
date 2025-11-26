@@ -193,26 +193,11 @@ export function SignupForm() {
         isAdmin: false,
         referralCode: user.uid.substring(0, 8).toUpperCase(), // Unique referral code
         referredBy: referrerId,
-        firstDepositCompleted: false,
+        firstDepositCompleted: false, // Initialize this flag
       };
 
+      // Create the user profile document non-blockingly
       setDocumentNonBlocking(userDocRef, userDocData, { merge: false });
-
-      if (referrerId) {
-        const referralRef = collection(
-          firestore,
-          `users/${referrerId}/referrals`
-        );
-        const referralData = {
-          id: doc(referralRef).id,
-          referrerId: referrerId,
-          referredUserId: user.uid,
-          referredUserEmail: user.email,
-          signupDate: new Date().toISOString(),
-          bonusAwarded: false,
-        };
-        addDocumentNonBlocking(referralRef, referralData);
-      }
 
       toast({
         title: 'Account Created',
@@ -321,5 +306,3 @@ export function SignupForm() {
     </form>
   );
 }
-
-    

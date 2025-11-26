@@ -51,7 +51,7 @@
         },
         "firstDepositCompleted": {
             "type": "boolean",
-            "description": "Indicates if the user has completed their first deposit."
+            "description": "Indicates if the user has completed their first deposit. This is set to true after their first deposit is approved to prevent duplicate referral bonuses."
         }
       },
       "required": [
@@ -277,50 +277,13 @@
         "status": {
           "type": "string",
           "description": "Status of the deposit (e.g., pending, completed, failed)."
+        },
+        "referredBy": {
+          "type": ["string", "null"],
+          "description": "The UID of the user who referred the depositing user. Copied from the user's profile at the time of deposit."
         }
       },
       "required": ["id", "userId", "amount", "depositDate", "status"]
-    },
-    "Referral": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Referral",
-      "type": "object",
-      "description": "Represents a referral relationship between two users.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Referral entity."
-        },
-        "referrerId": {
-          "type": "string",
-          "description": "The ID of the user who made the referral."
-        },
-        "referredUserId": {
-          "type": "string",
-          "description": "The ID of the user who was referred."
-        },
-        "referredUserEmail": {
-          "type": "string",
-          "description": "The email of the user who was referred."
-        },
-        "signupDate": {
-          "type": "string",
-          "description": "The date the referred user signed up.",
-          "format": "date-time"
-        },
-        "bonusAwarded": {
-          "type": "boolean",
-          "description": "Indicates if the referrer has received a bonus for this referral."
-        }
-      },
-      "required": [
-        "id",
-        "referrerId",
-        "referredUserId",
-        "referredUserEmail",
-        "signupDate",
-        "bonusAwarded"
-      ]
     },
     "SupportTicket": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -405,26 +368,6 @@
         }
       },
       {
-        "path": "/users/{userId}/referrals/{referralId}",
-        "definition": {
-          "entityName": "Referral",
-          "schema": {
-            "$ref": "#/backend/entities/Referral"
-          },
-          "description": "Stores referral records for a specific user, indicating who they have referred.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the referrer."
-            },
-            {
-              "name": "referralId",
-              "description": "The unique identifier of the referral record."
-            }
-          ]
-        }
-      },
-      {
         "path": "/deposits/{depositId}",
         "definition": {
           "entityName": "Deposit",
@@ -488,5 +431,3 @@
     "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging. User-specific data (investments, transaction history) is kept in subcollections under `/users/{userId}` for strong ownership-based security. Admin-managed workflows like deposits and withdrawals are moved to root-level collections (`/deposits`, `/withdrawalRequests`) to simplify admin-level queries and security rules, avoiding complex and costly collection group scans where possible. Admin privileges are managed via an existence check in the `/roles_admin` collection, which is efficient and secure."
   }
 }
-
-    

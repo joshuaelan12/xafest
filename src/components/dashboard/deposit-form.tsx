@@ -25,8 +25,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, addDocumentNonBlocking, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
+import { UserProfile } from '@/lib/types';
 
 const MINIMUM_DEPOSIT = 4500;
 const PAYMENT_NUMBER = '680312275';
@@ -36,13 +37,19 @@ export function DepositForm() {
   const { toast } = useToast();
   const { user } = useUser();
   const firestore = useFirestore();
-
   const [amount, setAmount] = useState<number | string>('');
   const [loading, setLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
+  const userProfileRef = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, `users/${user.uid}`);
+  }, [user, firestore]);
+  
+  const { data: userProfile } = useDoc<UserProfile>(userProfileRef);
+
   const handleDepositConfirmation = async () => {
-    if (!user || !firestore) {
+    if (!user || !firestore || !userProfile) {
       toast({
         variant: 'destructive',
         title: 'Not Authenticated',
@@ -63,15 +70,16 @@ export function DepositForm() {
     setLoading(true);
 
     try {
-      // Create a pending deposit record in the root /deposits collection
       const depositsRef = collection(firestore, 'deposits');
       const newDepositRef = doc(depositsRef);
-      await addDocumentNonBlocking(depositsRef, {
+      // The `addDocumentNonBlocking` returns a promise but we don't need to await it.
+      addDocumentNonBlocking(depositsRef, {
         id: newDepositRef.id,
         userId: user.uid,
         amount: depositAmount,
         depositDate: new Date().toISOString(),
         status: 'pending',
+        referredBy: userProfile.referredBy, // Carry over the referral info
       });
 
       toast({

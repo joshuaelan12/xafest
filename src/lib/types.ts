@@ -37,6 +37,7 @@ export type Deposit = {
     amount: number;
     depositDate: string;
     status: 'pending' | 'completed' | 'failed';
+    referredBy?: string | null;
 };
 
 export type UserProfile = {
@@ -51,15 +52,6 @@ export type UserProfile = {
     referralCode: string;
     referredBy?: string | null;
     firstDepositCompleted: boolean;
-}
-
-export type Referral = {
-    id: string;
-    referrerId: string;
-    referredUserId: string;
-    referredUserEmail: string;
-    signupDate: string;
-    bonusAwarded: boolean;
 }
 
 export type SupportTicket = {
