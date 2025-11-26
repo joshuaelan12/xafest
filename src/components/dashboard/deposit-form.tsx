@@ -63,31 +63,14 @@ export function DepositForm() {
     setLoading(true);
 
     try {
-      const depositDate = new Date().toISOString();
-      // Create a pending deposit record
-      const depositsRef = collection(firestore, `users/${user.uid}/deposits`);
+      // Create a pending deposit record in the root /deposits collection
+      const depositsRef = collection(firestore, 'deposits');
       const newDepositRef = doc(depositsRef);
       await addDocumentNonBlocking(depositsRef, {
         id: newDepositRef.id,
         userId: user.uid,
         amount: depositAmount,
-        depositDate: depositDate,
-        status: 'pending',
-      });
-
-      // Create a pending transaction history record
-      const transactionHistoryRef = collection(
-        firestore,
-        `users/${user.uid}/transactionHistory`
-      );
-      const newTransactionRef = doc(transactionHistoryRef);
-      await addDocumentNonBlocking(transactionHistoryRef, {
-        id: newTransactionRef.id,
-        userId: user.uid,
-        transactionType: 'deposit',
-        amount: depositAmount,
-        transactionDate: depositDate,
-        description: 'Deposit pending confirmation',
+        depositDate: new Date().toISOString(),
         status: 'pending',
       });
 

@@ -379,44 +379,6 @@
           ]
         }
       },
-       {
-        "path": "/users/{userId}/deposits/{depositId}",
-        "definition": {
-          "entityName": "Deposit",
-          "schema": { "$ref": "#/backend/entities/Deposit" },
-          "description": "Stores deposit records for a specific user.",
-           "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "depositId",
-              "description": "The unique identifier of the deposit."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/withdrawalRequests/{withdrawalRequestId}",
-        "definition": {
-          "entityName": "WithdrawalRequest",
-          "schema": {
-            "$ref": "#/backend/entities/WithdrawalRequest"
-          },
-          "description": "Stores withdrawal requests submitted by a user. Follows the path-based ownership pattern.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "withdrawalRequestId",
-              "description": "The unique identifier of the withdrawal request."
-            }
-          ]
-        }
-      },
       {
         "path": "/users/{userId}/transactionHistory/{transactionHistoryId}",
         "definition": {
@@ -458,6 +420,36 @@
         }
       },
       {
+        "path": "/deposits/{depositId}",
+        "definition": {
+          "entityName": "Deposit",
+          "schema": { "$ref": "#/backend/entities/Deposit" },
+          "description": "Root collection for all deposit requests. Users can create, admins can manage.",
+           "params": [
+            {
+              "name": "depositId",
+              "description": "The unique identifier of the deposit."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/withdrawalRequests/{withdrawalRequestId}",
+        "definition": {
+          "entityName": "WithdrawalRequest",
+          "schema": {
+            "$ref": "#/backend/entities/WithdrawalRequest"
+          },
+          "description": "Root collection for all withdrawal requests. Users can create, admins can manage.",
+          "params": [
+            {
+              "name": "withdrawalRequestId",
+              "description": "The unique identifier of the withdrawal request."
+            }
+          ]
+        }
+      },
+      {
         "path": "/roles_admin/{userId}",
         "definition": {
           "entityName": "User",
@@ -488,8 +480,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, in accordance with the design principles outlined. Authorization Independence is achieved through a combination of path-based ownership and membership maps, removing the need for `get()` calls in security rules. Structural Segregation is implemented by placing different types of data (e.g., user data, investment data) into separate collections, each with its own security posture.\n\n*   `/users/{userId}`: This collection stores user profiles. It uses path-based ownership, meaning that only the user with the matching `userId` can access their own document. This simplifies security rules and makes them more efficient.\n*   `/users/{userId}/investments/{investmentId}`: Stores investment documents owned by a specific user. This continues the path-based ownership model.\n*   `/users/{userId}/withdrawalRequests/{withdrawalRequestId}`: Stores withdrawal requests submitted by a user. This follows the same path-based ownership pattern.\n*   `/users/{userId}/transactionHistory/{transactionHistoryId}`: Stores transaction history records for a specific user, maintaining the path-based ownership.\n*   `/users/{userId}/referrals/{referralId}`: Stores records of users referred by the parent user.\n*   `/roles_admin/{userId}`: Documents in this collection denote admin privileges. Existence of a document for a given `userId` grants admin access. This follows the Existence over Content approach.\n*   `/supportTickets/{ticketId}`: A root collection for all support tickets. Users can create tickets, but only admins can read or modify them, ensuring user privacy and centralized management.\n\nThis design supports the required QAPs (Rules are not Filters) by using structural segregation to guarantee that a `list` operation on any of these collections only returns data that the user is authorized to access. For example, listing investments under `/users/{userId}/investments` will only return investments owned by that user. The `/roles_admin` collection facilitates secure access to admin-only functions by checking for the existence of a document matching the user's ID. Authorization Independence is ensured since authorization checks only rely on the `request.auth.uid` and the document path, without requiring any `get()` calls to parent documents."
+    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging. User-specific data (investments, transaction history) is kept in subcollections under `/users/{userId}` for strong ownership-based security. Admin-managed workflows like deposits and withdrawals are moved to root-level collections (`/deposits`, `/withdrawalRequests`) to simplify admin-level queries and security rules, avoiding complex and costly collection group scans where possible. Admin privileges are managed via an existence check in the `/roles_admin` collection, which is efficient and secure."
   }
 }
-
-    

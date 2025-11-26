@@ -98,7 +98,7 @@ export function WithdrawForm() {
     }
 
     try {
-      const withdrawalRequestsRef = collection(firestore, `users/${user.uid}/withdrawalRequests`);
+      const withdrawalRequestsRef = collection(firestore, 'withdrawalRequests');
       const newRequestRef = doc(withdrawalRequestsRef);
       
       const withdrawalData = {

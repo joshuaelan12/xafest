@@ -21,13 +21,12 @@ import {
   errorEmitter,
 } from '@/firebase';
 import {
-  collectionGroup,
+  collection,
   query,
   where,
   doc,
   writeBatch,
   getDocs,
-  collection,
   getDoc,
 } from 'firebase/firestore';
 import type { Deposit, UserProfile } from '@/lib/types';
@@ -45,7 +44,7 @@ export function DepositRequests() {
   const depositsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
-      collectionGroup(firestore, 'deposits'),
+      collection(firestore, 'deposits'),
       where('status', '==', 'pending')
     );
   }, [firestore]);
@@ -81,32 +80,25 @@ export function DepositRequests() {
 
     const batch = writeBatch(firestore);
 
-    // 1. Update deposit status
-    const depositRef = doc(
-      firestore,
-      `users/${request.userId}/deposits/${request.id}`
-    );
+    // 1. Update deposit status in the root /deposits collection
+    const depositRef = doc(firestore, `deposits/${request.id}`);
     batch.update(depositRef, { status: action });
 
-    // 2. Find and update the corresponding transaction history
-    const transactionQuery = query(
-      collection(firestore, `users/${request.userId}/transactionHistory`),
-      where('transactionType', '==', 'deposit'),
-      where('status', '==', 'pending'),
-      where('amount', '==', request.amount)
-    );
-    
-    try {
-        const transactionSnapshot = await getDocs(transactionQuery);
-        if (!transactionSnapshot.empty) {
-          const transactionDoc = transactionSnapshot.docs[0];
-          batch.update(transactionDoc.ref, {
-            status: action,
-            description:
-              action === 'completed' ? 'Deposit completed' : 'Deposit failed',
-          });
-        }
+    // 2. If completed, create a transaction history record for the user
+    if (action === 'completed') {
+        const transactionRef = doc(collection(firestore, `users/${request.userId}/transactionHistory`));
+        batch.set(transactionRef, {
+            id: transactionRef.id,
+            userId: request.userId,
+            transactionType: 'deposit',
+            amount: request.amount,
+            transactionDate: new Date().toISOString(),
+            description: 'Deposit completed',
+            status: 'completed',
+        });
+    }
 
+    try {
         // 3. If completed, handle referral bonus
         if (action === 'completed') {
             const userRef = doc(firestore, `users/${request.userId}`);
@@ -116,15 +108,19 @@ export function DepositRequests() {
             if (userData?.referredBy) {
                 const userDeposits = await getDocs(
                     query(
-                        collection(firestore, `users/${request.userId}/deposits`),
+                        collection(firestore, `deposits`),
+                        where('userId', '==', request.userId),
                         where('status', '==', 'completed')
                     )
                 );
                 
-                if (userDeposits.empty) { // This is their first completed deposit
+                // This logic assumes we only award bonus on the very first deposit.
+                // Since this is the one being approved, the count of previous completed deposits should be 0.
+                if (userDeposits.empty) { 
                     const referrerId = userData.referredBy;
                     const bonusAmount = request.amount * REFERRAL_BONUS_RATE;
 
+                    // Add bonus transaction to referrer's history
                     const bonusTransactionRef = doc(collection(firestore, `users/${referrerId}/transactionHistory`));
                     batch.set(bonusTransactionRef, {
                         id: bonusTransactionRef.id,
@@ -136,6 +132,7 @@ export function DepositRequests() {
                         status: 'completed',
                     });
 
+                    // Mark the referral record as bonus awarded
                     const referralsRef = collection(firestore, `users/${referrerId}/referrals`);
                     const referralQuery = query(referralsRef, where("referredUserId", "==", request.userId));
                     const referralSnapshot = await getDocs(referralQuery);

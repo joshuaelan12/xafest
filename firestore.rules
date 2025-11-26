@@ -2,34 +2,28 @@
  * @fileoverview Firestore Security Rules for XAFest application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user profiles, investments, withdrawal requests, and transaction history.
- * Administrative privileges are granted based on the existence of a document in the `/roles_admin` collection or a specific admin email.
+ * This ruleset enforces a strict user-ownership model. Administrative privileges are granted
+ * based on the existence of a document in the `/roles_admin` collection or a specific admin email.
+ * Root-level collections for deposits and withdrawals simplify admin queries and permissions.
  *
  * Data Structure:
- * - `/users/{userId}`: Stores user profiles, accessible only by the user themselves.
- * - `/users/{userId}/investments/{investmentId}`: Stores investment data, accessible only by the user.
- * - `/users/{userId}/deposits/{depositId}`: Stores deposit records, accessible by the user and admins.
- * - `/users/{userId}/withdrawalRequests/{withdrawalRequestId}`: Stores withdrawal requests, accessible by the user, and readable by admins.
- * - `/users/{userId}/transactionHistory/{transactionHistoryId}`: Stores transaction history, accessible only by the user.
- * - `/users/{userId}/referrals/{referralId}`: Stores referral records for a user.
- * - `/roles_admin/{userId}`: Presence grants admin privileges; managed separately.
- * - `/supportTickets/{ticketId}`: Stores user support tickets, creatable by users and manageable by admins.
+ * - /users/{userId}/**: Stores user-specific data, accessible only by the owning user.
+ * - /deposits/{depositId}: Centralized collection for all deposit requests.
+ * - /withdrawalRequests/{requestId}: Centralized collection for all withdrawal requests.
+ * - /roles_admin/{userId}`: Presence grants admin privileges.
+ * - /supportTickets/{ticketId}`: Centralized collection for support tickets.
  *
  * Key Security Decisions:
- * - Root-level queries are disallowed to prevent accidental data leakage and ensure all queries are specific.
- * - User listing is generally disallowed to protect privacy. Admins can list users.
- * - Administrative privileges are checked by verifying the existence of a document in `/roles_admin/{userId}` or matching the admin email.
- * - Data validation is relaxed during the prototyping phase to allow rapid iteration, focusing on ownership and relational integrity checks.
- *
- * Denormalization for Authorization:
- * - No denormalization needed as the data model uses path-based ownership and admin privileges are based on document existence, removing the need for `get()` calls.
+ * - Root-level queries are disallowed to prevent accidental data leakage.
+ * - Admin privileges are checked by verifying document existence in `/roles_admin/{userId}` or matching a hardcoded admin email.
+ * - Centralized collections (`deposits`, `withdrawalRequests`) are used for admin-managed workflows.
+ *   Users can create requests in these collections, but only admins can modify their status.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Disallow reads/writes at the root level.
-    // All access must be through a specific collection.
+    // Disallow all reads/writes at the root level by default.
     match /{document=**} {
       allow read, write: if false;
     }
@@ -51,6 +45,12 @@ service cloud.firestore {
         (exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid)) || request.auth.token.email == 'admin@xafest.com');
     }
 
+    // User-specific collections
+    match /users/{userId}/{document=**} {
+      allow read, write: if isOwner(userId);
+    }
+    
+    // User profile specific rules (overrides the general user-specific rule above)
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
@@ -59,42 +59,21 @@ service cloud.firestore {
       allow delete: if isExistingOwner(userId);
     }
 
-    match /users/{userId}/investments/{investmentId} {
-      allow get, list, create, update, delete: if isOwner(userId);
-    }
-
-    match /users/{userId}/deposits/{depositId} {
-      allow read, write: if true;
-    }
+    // --- Root Collections for Admin Workflows ---
 
     match /deposits/{depositId} {
-      allow read, write: if true;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow get: if isOwner(request.resource.data.userId);
+      allow list, update: if isAdmin();
     }
-
-    match /users/{userId}/withdrawalRequests/{withdrawalRequestId} {
-      allow get, list: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if (isOwner(userId) && request.resource.data.status == 'cancelled') || isAdmin();
-      allow delete: if isOwner(userId);
-    }
-
+    
     match /withdrawalRequests/{requestId} {
-      allow list: if isAdmin();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow get: if isOwner(request.resource.data.userId);
+      allow list, update: if isAdmin();
     }
-
-    match /users/{userId}/transactionHistory/{transactionHistoryId} {
-      allow get, list: if isOwner(userId) || isAdmin();
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isAdmin(); // To update status from pending
-      allow delete: if false; // Transactions should be immutable
-    }
-
-    match /users/{userId}/referrals/{referralId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isSignedIn(); // Allow any signed-in user to create a referral document (during another user's signup)
-        allow update, delete: if isAdmin(); // Only admins can modify or delete referrals
-    }
-
+    
+    // Admin roles collection
     match /roles_admin/{userId} {
       allow get: if isSignedIn();
       allow list: if isAdmin();
@@ -103,6 +82,7 @@ service cloud.firestore {
       allow update: if false;
     }
     
+    // Support tickets collection
     match /supportTickets/{ticketId} {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow get, list, update: if isAdmin();

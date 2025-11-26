@@ -15,7 +15,7 @@ import { Badge } from '../ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from "@/firebase";
-import { collectionGroup, query, where, doc, writeBatch, collection } from "firebase/firestore";
+import { collection, query, where, doc, writeBatch } from "firebase/firestore";
 import type { WithdrawalRequest } from "@/lib/types";
 import { Skeleton } from "../ui/skeleton";
 import { useUserProfiles } from "@/hooks/useUserProfiles";
@@ -29,7 +29,7 @@ export function WithdrawalRequests() {
     const withdrawalsQuery = useMemoFirebase(() => {
         if (!firestore) return null;
         return query(
-            collectionGroup(firestore, 'withdrawalRequests'),
+            collection(firestore, 'withdrawalRequests'),
             where("status", "==", "pending")
         );
     }, [firestore]);
@@ -55,7 +55,7 @@ export function WithdrawalRequests() {
 
         const batch = writeBatch(firestore);
 
-        const requestRef = doc(firestore, `users/${request.userId}/withdrawalRequests/${request.id}`);
+        const requestRef = doc(firestore, `withdrawalRequests/${request.id}`);
         const updateData = { status: action, processedDate: new Date().toISOString() };
         batch.update(requestRef, updateData);
 
