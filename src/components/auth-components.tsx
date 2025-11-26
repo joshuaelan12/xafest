@@ -182,7 +182,7 @@ export function SignupForm() {
     e.preventDefault();
     setLoading(true);
 
-    if (!firestore) {
+    if (!auth || !firestore) {
       toast({
         variant: 'destructive',
         title: 'Signup Failed',
@@ -203,9 +203,6 @@ export function SignupForm() {
     }
 
     try {
-      if (!auth) {
-        throw new Error("Authentication service is not available.");
-      }
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
@@ -228,7 +225,7 @@ export function SignupForm() {
         firstDepositCompleted: false, // Initialize this flag
       };
 
-      setDocumentNonBlocking(userDocRef, userDocData, { merge: false });
+      await setDoc(userDocRef, userDocData);
 
       toast({
         title: 'Account Created',
@@ -236,18 +233,41 @@ export function SignupForm() {
       });
       router.push('/dashboard');
     } catch (error: any) {
-      let description = 'An unexpected error occurred. Please try again.';
-      if (error.code === 'auth/email-already-in-use') {
-        description = 'This email address is already in use. Please use a different email or log in.';
-      } else if (error.message) {
-        description = error.message;
-      }
-      
-      toast({
-        variant: 'destructive',
-        title: 'Signup Failed',
-        description: description,
-      });
+        if (error.code && error.code.startsWith('auth/')) {
+            let description = 'An unexpected error occurred. Please try again.';
+            if (error.code === 'auth/email-already-in-use') {
+                description = 'This email address is already in use. Please use a different email or log in.';
+            } else if (error.message) {
+                description = error.message;
+            }
+            toast({
+                variant: 'destructive',
+                title: 'Signup Failed',
+                description: description,
+            });
+        } else {
+            // This is likely a Firestore permission error
+            const userDocData = {
+                id: 'new-user-placeholder-id',
+                email: email,
+                firstName: firstName,
+                lastName: lastName,
+                phone: phone,
+                dateOfBirth: dateOfBirth,
+                signupDate: new Date().toISOString(),
+                isAdmin: false,
+                referralCode: 'TEMPCODE',
+                referredBy: referrerId,
+                firstDepositCompleted: false,
+            };
+
+            const permissionError = new FirestorePermissionError({
+                path: 'users/new-user-placeholder-id',
+                operation: 'create',
+                requestResourceData: userDocData,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        }
     } finally {
       setLoading(false);
     }
