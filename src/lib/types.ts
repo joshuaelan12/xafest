@@ -50,6 +50,7 @@ export type UserProfile = {
     isAdmin: boolean;
     referralCode: string;
     referredBy?: string | null;
+    firstDepositCompleted: boolean;
 }
 
 export type Referral = {
@@ -73,4 +74,5 @@ export type SupportTicket = {
     userName?: string; 
 };
 
+    
     

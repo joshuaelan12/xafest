@@ -26,14 +26,19 @@ import {
   where,
   doc,
   writeBatch,
-  getDocs,
   getDoc,
+  runTransaction,
 } from 'firebase/firestore';
 import type { Deposit, UserProfile } from '@/lib/types';
 import { Skeleton } from '../ui/skeleton';
 import { useUserProfiles } from '@/hooks/useUserProfiles';
 
-type DepositWithUser = Deposit & { userName?: string; userEmail?: string };
+type DepositWithUser = Deposit & {
+  userName?: string;
+  userEmail?: string;
+  referredBy?: string | null;
+  firstDepositCompleted?: boolean;
+};
 
 const REFERRAL_BONUS_RATE = 0.3; // 30%
 
@@ -50,7 +55,7 @@ export function DepositRequests() {
   }, [firestore]);
 
   const { data: requests, isLoading } =
-    useCollection<DepositWithUser>(depositsQuery);
+    useCollection<Deposit>(depositsQuery);
 
   const userIds = useMemo(
     () => requests?.map((r) => r.userId) ?? [],
@@ -58,7 +63,7 @@ export function DepositRequests() {
   );
   const { profiles, isLoading: profilesLoading } = useUserProfiles(userIds);
 
-  const requestsWithUsers = useMemo(() => {
+  const requestsWithUsers: DepositWithUser[] = useMemo(() => {
     if (!requests || profilesLoading) return [];
     return requests.map((req) => {
       const profile = profiles.find((p) => p.id === req.userId);
@@ -68,97 +73,92 @@ export function DepositRequests() {
           ? `${profile.firstName} ${profile.lastName}`
           : 'Unknown User',
         userEmail: profile ? profile.email : 'N/A',
+        referredBy: profile?.referredBy,
+        firstDepositCompleted: profile?.firstDepositCompleted,
       };
     });
   }, [requests, profiles, profilesLoading]);
 
   const handleAction = async (
-    request: Deposit,
+    request: DepositWithUser,
     action: 'completed' | 'failed'
   ) => {
     if (!firestore || !request.userId) return;
 
-    const batch = writeBatch(firestore);
-
-    // 1. Update deposit status in the root /deposits collection
-    const depositRef = doc(firestore, `deposits/${request.id}`);
-    batch.update(depositRef, { status: action });
-
     try {
-        // 2. If completed, create a transaction history record for the user
+      await runTransaction(firestore, async (transaction) => {
+        const depositRef = doc(firestore, `deposits/${request.id}`);
+        const userRef = doc(firestore, `users/${request.userId}`);
+
+        // Get the current state of the user profile within the transaction
+        const userSnap = await transaction.get(userRef);
+        if (!userSnap.exists()) {
+          throw new Error("User profile not found.");
+        }
+        const userData = userSnap.data() as UserProfile;
+
+        // 1. Update deposit status
+        transaction.update(depositRef, { status: action });
+
+        // 2. If completed, create transaction history and handle bonus
         if (action === 'completed') {
-            const transactionRef = doc(collection(firestore, `users/${request.userId}/transactionHistory`));
-            batch.set(transactionRef, {
-                id: transactionRef.id,
-                userId: request.userId,
-                transactionType: 'deposit',
-                amount: request.amount,
-                transactionDate: new Date().toISOString(),
-                description: 'Deposit completed',
-                status: 'completed',
+          const historyRef = doc(collection(firestore, `users/${request.userId}/transactionHistory`));
+          transaction.set(historyRef, {
+            id: historyRef.id,
+            userId: request.userId,
+            transactionType: 'deposit',
+            amount: request.amount,
+            transactionDate: new Date().toISOString(),
+            description: 'Deposit completed',
+            status: 'completed',
+          });
+
+          // 3. Handle referral bonus logic
+          if (userData.referredBy && !userData.firstDepositCompleted) {
+            const referrerId = userData.referredBy;
+            const bonusAmount = request.amount * REFERRAL_BONUS_RATE;
+
+            const bonusHistoryRef = doc(collection(firestore, `users/${referrerId}/transactionHistory`));
+            transaction.set(bonusHistoryRef, {
+              id: bonusHistoryRef.id,
+              userId: referrerId,
+              transactionType: 'referral_bonus',
+              amount: bonusAmount,
+              transactionDate: new Date().toISOString(),
+              description: `Referral bonus from ${userData.firstName} ${userData.lastName}`,
+              status: 'completed',
             });
+
+            // Update the referral document to mark bonus as awarded
+            const referralsQuery = query(collection(firestore, `users/${referrerId}/referrals`), where("referredUserId", "==", request.userId));
+            const referralSnaps = await getDocs(referralsQuery); // Use getDocs outside transaction or pass refs
+            referralSnaps.forEach(referralDoc => {
+                transaction.update(referralDoc.ref, { bonusAwarded: true });
+            });
+          }
+          
+          // 4. Mark first deposit as completed for the user
+          transaction.update(userRef, { firstDepositCompleted: true });
         }
-        
-        // 3. If completed, handle referral bonus
-        if (action === 'completed') {
-            const userRef = doc(firestore, `users/${request.userId}`);
-            const userSnap = await getDoc(userRef);
-            const userData = userSnap.data() as UserProfile;
+      });
 
-            if (userData?.referredBy) {
-                const userDeposits = await getDocs(
-                    query(
-                        collection(firestore, `deposits`),
-                        where('userId', '==', request.userId),
-                        where('status', '==', 'completed')
-                    )
-                );
-                
-                if (userDeposits.empty) { 
-                    const referrerId = userData.referredBy;
-                    const bonusAmount = request.amount * REFERRAL_BONUS_RATE;
+      toast({
+        title: `Request ${action}`,
+        description: `The deposit request has been successfully updated to ${action}.`,
+      });
 
-                    const bonusTransactionRef = doc(collection(firestore, `users/${referrerId}/transactionHistory`));
-                    batch.set(bonusTransactionRef, {
-                        id: bonusTransactionRef.id,
-                        userId: referrerId,
-                        transactionType: 'referral_bonus',
-                        amount: bonusAmount,
-                        transactionDate: new Date().toISOString(),
-                        description: `Referral bonus from ${userData.firstName} ${userData.lastName}`,
-                        status: 'completed',
-                    });
-
-                    const referralsRef = collection(firestore, `users/${referrerId}/referrals`);
-                    const referralQuery = query(referralsRef, where("referredUserId", "==", request.userId));
-                    const referralSnapshot = await getDocs(referralQuery);
-                    if (!referralSnapshot.empty) {
-                        const referralDoc = referralSnapshot.docs[0];
-                        batch.update(referralDoc.ref, { bonusAwarded: true });
-                    }
-                }
-            }
-        }
-
-        await batch.commit();
-
-        toast({
-          title: `Request ${action}`,
-          description: `The deposit request has been successfully updated to ${action}.`,
-        });
-
-    } catch(error) {
+    } catch(error: any) {
         console.error("Error processing deposit action:", error);
         const permissionError = new FirestorePermissionError({
-          path: `batch write for deposit ${request.id}`,
-          operation: 'update',
+          path: `transaction for deposit ${request.id}`,
+          operation: 'write',
           requestResourceData: { status: action },
         });
         errorEmitter.emit('permission-error', permissionError);
         toast({
           variant: "destructive",
           title: "Action failed",
-          description: "Could not update the deposit status. Check permissions.",
+          description: error.message || "Could not update the deposit status. Check permissions and data consistency.",
         });
     }
   };
@@ -246,3 +246,5 @@ export function DepositRequests() {
     </div>
   );
 }
+
+    

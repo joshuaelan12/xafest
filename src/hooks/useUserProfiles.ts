@@ -1,15 +1,9 @@
 "use client"
 
 import { useFirestore } from "@/firebase";
+import type { UserProfile } from "@/lib/types";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { useEffect, useState, useMemo } from "react";
-
-type UserProfile = {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-}
 
 export function useUserProfiles(userIds: string[]) {
     const firestore = useFirestore();
@@ -60,3 +54,5 @@ export function useUserProfiles(userIds: string[]) {
 
     return { profiles, isLoading };
 }
+
+    

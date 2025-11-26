@@ -171,6 +171,9 @@ export function SignupForm() {
     }
 
     try {
+      if (!auth) {
+        throw new Error("Authentication service is not available.");
+      }
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
@@ -190,6 +193,7 @@ export function SignupForm() {
         isAdmin: false,
         referralCode: user.uid.substring(0, 8).toUpperCase(), // Unique referral code
         referredBy: referrerId,
+        firstDepositCompleted: false,
       };
 
       setDocumentNonBlocking(userDocRef, userDocData, { merge: false });
@@ -317,3 +321,5 @@ export function SignupForm() {
     </form>
   );
 }
+
+    

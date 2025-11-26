@@ -48,6 +48,10 @@
         "referredBy": {
           "type": ["string", "null"],
           "description": "The UID of the user who referred this user."
+        },
+        "firstDepositCompleted": {
+            "type": "boolean",
+            "description": "Indicates if the user has completed their first deposit."
         }
       },
       "required": [
@@ -59,7 +63,8 @@
         "dateOfBirth",
         "signupDate",
         "isAdmin",
-        "referralCode"
+        "referralCode",
+        "firstDepositCompleted"
       ]
     },
     "Investment": {
@@ -483,3 +488,5 @@
     "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging. User-specific data (investments, transaction history) is kept in subcollections under `/users/{userId}` for strong ownership-based security. Admin-managed workflows like deposits and withdrawals are moved to root-level collections (`/deposits`, `/withdrawalRequests`) to simplify admin-level queries and security rules, avoiding complex and costly collection group scans where possible. Admin privileges are managed via an existence check in the `/roles_admin` collection, which is efficient and secure."
   }
 }
+
+    
