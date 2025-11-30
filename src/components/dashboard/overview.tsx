@@ -16,7 +16,6 @@ const placeholderStats = {
     totalInvestment: 0,
     totalProfit: 0,
     pendingWithdrawals: 0,
-    isLoading: false,
 };
 
 function StatCard({ icon: Icon, title, value, description, isLoading }: { icon: React.ElementType, title: string, value: string, description: string, isLoading?: boolean }) {
@@ -39,7 +38,8 @@ function StatCard({ icon: Icon, title, value, description, isLoading }: { icon: 
 }
 
 export function Overview() {
-  const { stats, isLoading } = placeholderStats;
+  const stats = placeholderStats;
+  const isLoading = false;
   
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
