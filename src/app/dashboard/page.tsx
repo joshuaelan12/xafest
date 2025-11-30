@@ -4,30 +4,35 @@ import { Overview } from "@/components/dashboard/overview";
 import { ActiveInvestments } from "@/components/dashboard/active-investments";
 import { useUser } from "@/firebase";
 import { useUserProfiles } from "@/hooks/useUserProfiles";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Dashboard() {
   const { user } = useUser();
   const userIds = useMemo(() => (user ? [user.uid] : []), [user]);
   const { profiles, isLoading } = useUserProfiles(userIds);
+  const [greeting, setGreeting] = useState('');
+
 
   const currentUserProfile = profiles?.[0];
 
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return "Good morning";
-    if (hour < 18) return "Good afternoon";
-    return "Good evening";
-  };
+  useEffect(() => {
+    const getGreeting = () => {
+        const hour = new Date().getHours();
+        if (hour < 12) return "Good morning";
+        if (hour < 18) return "Good afternoon";
+        return "Good evening";
+    };
+    setGreeting(getGreeting());
+  }, []);
 
-  const greeting = getGreeting();
+
   const userName = currentUserProfile ? `, ${currentUserProfile.firstName}` : "";
 
   return (
     <div className="flex-1 space-y-4">
        <div className="mb-8">
-            {isLoading ? (
+            {isLoading || !greeting ? (
               <Skeleton className="h-10 w-1/2" />
             ) : (
               <h1 className="text-3xl font-bold tracking-tight font-headline text-foreground">
