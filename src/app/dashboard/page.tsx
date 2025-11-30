@@ -6,6 +6,7 @@ import { useUser } from "@/firebase";
 import { useUserProfiles } from "@/hooks/useUserProfiles";
 import { useMemo, useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EarningsCard } from "@/components/dashboard/earnings-card";
 
 export default function Dashboard() {
   const { user } = useUser();
@@ -41,7 +42,10 @@ export default function Dashboard() {
             )}
             <p className="mt-2 text-muted-foreground">Welcome back to your XAFest dashboard.</p>
         </div>
-      <Overview />
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Overview />
+        <EarningsCard />
+      </div>
       <div className="space-y-4">
         <h2 className="text-2xl font-bold tracking-tight font-headline">My Active Investments</h2>
         <ActiveInvestments />

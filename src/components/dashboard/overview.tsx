@@ -38,11 +38,12 @@ function StatCard({ icon: Icon, title, value, description, isLoading }: { icon: 
 }
 
 export function Overview() {
+  // This component is now simplified to only show the account balance.
+  // The other stats are either represented elsewhere or were causing issues.
   const stats = placeholderStats;
   const isLoading = false;
   
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       <StatCard 
         icon={Coins}
         title="Account Balance"
@@ -50,27 +51,5 @@ export function Overview() {
         description="Your available funds."
         isLoading={isLoading}
       />
-      <StatCard 
-        icon={Wallet}
-        title="Total Investment"
-        value={`${stats.totalInvestment.toLocaleString()} XAF`}
-        description="Amount currently invested."
-        isLoading={isLoading}
-      />
-      <StatCard 
-        icon={TrendingUp}
-        title="Total Profit"
-        value={`${stats.totalProfit.toLocaleString()} XAF`}
-        description="Lifetime earnings."
-        isLoading={isLoading}
-      />
-      <StatCard 
-        icon={DollarSign}
-        title="Pending Withdrawals"
-        value={`${stats.pendingWithdrawals.toLocaleString()} XAF`}
-        description="Awaiting processing."
-        isLoading={isLoading}
-      />
-    </div>
   );
 }
