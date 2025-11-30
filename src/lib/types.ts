@@ -1,10 +1,11 @@
+'use client';
 // This file can be used to share types across client and server
 // Not super useful for this project as it stands but good practice
 
 export type TransactionHistory = {
     id: string;
     userId: string;
-    transactionType: 'investment' | 'withdrawal' | 'profit' | 'deposit';
+    transactionType: 'investment' | 'withdrawal' | 'profit' | 'deposit' | 'referral_bonus';
     amount: number;
     transactionDate: string;
     description: string;
@@ -48,7 +49,8 @@ export type UserProfile = {
     dateOfBirth: string;
     signupDate: string;
     isAdmin: boolean;
-}
+    firstDepositCompleted?: boolean;
+};
 
 export type SupportTicket = {
     id: string;

@@ -19,41 +19,45 @@ service cloud.firestore {
       allow write: if request.auth.uid == userId || isAdmin();
 
       // Rules for user-specific subcollections
-      match /{subcollection}/{docId} {
-        // A user can read and write to their own subcollections (investments, history, etc.)
+      match /investments/{investmentId} {
         allow read, write: if request.auth.uid == userId;
       }
-    }
-
-    // Admin-specific rules
-    // This block allows admins to perform actions not covered by user-specific rules.
-    // This is crucial for approving deposits/withdrawals and creating transaction records.
-    match /users/{userId}/transactionHistory/{transactionId} {
-        // Admins can create transaction history records for any user (e.g., referral bonus, deposit credit)
+      match /transactionHistory/{transactionId} {
+        allow read: if request.auth.uid == userId;
+        // Admins or backend functions can create transaction history
         allow create: if isAdmin();
+      }
+      match /dailyProfits/{profitId} {
+         allow read: if request.auth.uid == userId;
+         // Allow backend functions to create daily profit records
+         allow create: if isAdmin();
+      }
+       match /deposits/{depositId} {
+        allow read, create: if request.auth.uid == userId;
+        allow update: if isAdmin();
+      }
+      match /withdrawalRequests/{withdrawalRequestId} {
+        allow read, create: if request.auth.uid == userId;
+        allow update: if isAdmin();
+      }
     }
     
-    match /users/{userId}/deposits/{depositId} {
-        // Admins can update any user's deposit request
-        allow update: if isAdmin();
+    // Admins can read support tickets
+    match /supportTickets/{ticketId} {
+      allow read, write: if isAdmin();
+    }
+     // Users can create their own support tickets
+    match /supportTickets/{ticketId} {
+      allow create: if request.auth.uid == request.resource.data.userId;
     }
 
-     match /users/{userId}/withdrawalRequests/{withdrawalRequestId} {
-        // Admins can update any user's withdrawal request
-        allow update: if isAdmin();
-    }
-    
-    match /users/{userId}/supportTickets/{ticketId} {
-        // Admins can read and update any user's support ticket
-        allow get, list, update: if isAdmin();
-    }
 
     // Rules for the admin roles collection
     match /roles_admin/{userId} {
       // Any authenticated user can read the list of admins (for client-side checks if needed)
       allow read: if request.auth != null;
-      // Only an existing admin can add another admin
-      allow create: if isAdmin();
+       // Allow a user to create their own admin role document if their email is the admin email
+      allow create: if request.auth.uid == userId && request.auth.token.email == 'admin@xafest.com';
     }
   }
 }

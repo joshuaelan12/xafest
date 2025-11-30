@@ -40,6 +40,10 @@
         "isAdmin": {
           "type": "boolean",
           "description": "Indicates whether the user is an administrator."
+        },
+        "firstDepositCompleted": {
+            "type": "boolean",
+            "description": "Flag to check if user has made their first deposit."
         }
       },
       "required": [
@@ -67,6 +71,10 @@
           "type": "string",
           "description": "Reference to User. (Relationship: User 1:N Investment)"
         },
+        "planName": {
+          "type": "string",
+          "description": "Name of the investment plan."
+        },
         "amount": {
           "type": "number",
           "description": "Amount invested by the user."
@@ -76,17 +84,30 @@
           "description": "Date when the investment was made.",
           "format": "date-time"
         },
+        "maturityDate": {
+          "type": "string",
+          "description": "Date when the investment matures.",
+          "format": "date-time"
+        },
         "roiRate": {
           "type": "number",
           "description": "The ROI rate applicable to the investment at the time of investment."
+        },
+        "status": {
+            "type": "string",
+            "description": "Status of the investment (e.g., active, matured).",
+            "enum": ["active", "matured"]
         }
       },
       "required": [
         "id",
         "userId",
+        "planName",
         "amount",
         "investmentDate",
-        "roiRate"
+        "maturityDate",
+        "roiRate",
+        "status"
       ]
     },
     "WithdrawalRequest": {
@@ -146,7 +167,7 @@
         },
         "transactionType": {
           "type": "string",
-          "description": "Type of transaction (e.g., investment, withdrawal, profit distribution)."
+          "description": "Type of transaction (e.g., investment, withdrawal, profit distribution, deposit)."
         },
         "amount": {
           "type": "number",
@@ -160,6 +181,10 @@
         "description": {
           "type": "string",
           "description": "Detailed description of the transaction."
+        },
+         "status": {
+          "type": "string",
+          "description": "Status of the transaction (e.g., pending, completed, failed)."
         }
       },
       "required": [
@@ -170,6 +195,20 @@
         "transactionDate",
         "description"
       ]
+    },
+    "DailyProfit": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "DailyProfit",
+        "type": "object",
+        "description": "Represents a daily profit calculation record.",
+        "properties": {
+          "id": { "type": "string" },
+          "userId": { "type": "string" },
+          "investmentId": { "type": "string" },
+          "profitAmount": { "type": "number" },
+          "calculationDate": { "type": "string", "format": "date-time" }
+        },
+        "required": ["id", "userId", "investmentId", "profitAmount", "calculationDate"]
     },
     "InvestmentPlan": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -245,7 +284,24 @@
         }
       },
       "required": ["id", "userId", "amount", "depositDate", "status"]
-    }
+    },
+    "SupportTicket": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "SupportTicket",
+        "type": "object",
+        "description": "Represents a support ticket submitted by a user.",
+        "properties": {
+          "id": { "type": "string", "description": "Unique identifier for the support ticket." },
+          "userId": { "type": "string", "description": "ID of the user who submitted the ticket." },
+          "email": { "type": "string", "description": "Email of the user at the time of submission.", "format": "email" },
+          "subject": { "type": "string", "description": "Subject of the support ticket." },
+          "category": { "type": "string", "description": "Category of the support issue." },
+          "message": { "type": "string", "description": "The user's support message." },
+          "createdAt": { "type": "string", "description": "Timestamp when the ticket was created.", "format": "date-time" },
+          "status": { "type": "string", "description": "Status of the ticket (e.g., open, closed, in-progress)." }
+        },
+        "required": ["id", "userId", "email", "subject", "category", "message", "createdAt", "status"]
+      }
   },
   "auth": {
     "providers": [
@@ -254,6 +310,29 @@
     ]
   },
   "firestore": {
+    "indexes": [
+      {
+        "collectionGroup": "deposits",
+        "queryScope": "COLLECTION_GROUP",
+        "fields": [
+          { "fieldPath": "status", "order": "ASCENDING" }
+        ]
+      },
+       {
+        "collectionGroup": "withdrawalRequests",
+        "queryScope": "COLLECTION_GROUP",
+        "fields": [
+          { "fieldPath": "status", "order": "ASCENDING" }
+        ]
+      },
+       {
+        "collectionGroup": "investments",
+        "queryScope": "COLLECTION_GROUP",
+        "fields": [
+          { "fieldPath": "status", "order": "ASCENDING" }
+        ]
+      }
+    ],
     "structure": [
       {
         "path": "/users/{userId}",
@@ -292,40 +371,14 @@
         }
       },
        {
-        "path": "/users/{userId}/deposits/{depositId}",
+        "path": "/users/{userId}/dailyProfits/{profitId}",
         "definition": {
-          "entityName": "Deposit",
-          "schema": { "$ref": "#/backend/entities/Deposit" },
-          "description": "Stores deposit records for a specific user.",
-           "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "depositId",
-              "description": "The unique identifier of the deposit."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/withdrawalRequests/{withdrawalRequestId}",
-        "definition": {
-          "entityName": "WithdrawalRequest",
-          "schema": {
-            "$ref": "#/backend/entities/WithdrawalRequest"
-          },
-          "description": "Stores withdrawal requests submitted by a user. Follows the path-based ownership pattern.",
+          "entityName": "DailyProfit",
+          "schema": { "$ref": "#/backend/entities/DailyProfit" },
+          "description": "Stores daily profit calculation records for a specific user.",
           "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "withdrawalRequestId",
-              "description": "The unique identifier of the withdrawal request."
-            }
+            { "name": "userId", "description": "The unique identifier of the user." },
+            { "name": "profitId", "description": "The unique identifier of the daily profit record." }
           ]
         }
       },
@@ -350,6 +403,44 @@
         }
       },
       {
+        "path": "/users/{userId}/deposits/{depositId}",
+        "definition": {
+          "entityName": "Deposit",
+          "schema": { "$ref": "#/backend/entities/Deposit" },
+          "description": "Subcollection for a user's deposit requests. Users can create their own, admins can manage.",
+           "params": [
+             {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "depositId",
+              "description": "The unique identifier of the deposit."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/withdrawalRequests/{withdrawalRequestId}",
+        "definition": {
+          "entityName": "WithdrawalRequest",
+          "schema": {
+            "$ref": "#/backend/entities/WithdrawalRequest"
+          },
+          "description": "Subcollection for a user's withdrawal requests. Users can create, admins can manage.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "withdrawalRequestId",
+              "description": "The unique identifier of the withdrawal request."
+            }
+          ]
+        }
+      },
+      {
         "path": "/roles_admin/{userId}",
         "definition": {
           "entityName": "User",
@@ -364,8 +455,21 @@
             }
           ]
         }
+      },
+      {
+        "path": "/supportTickets/{ticketId}",
+        "definition": {
+          "entityName": "SupportTicket",
+          "schema": { "$ref": "#/backend/entities/SupportTicket" },
+          "description": "Stores all support tickets submitted by users. Admins have full access.",
+          "params": [
+            {
+              "name": "ticketId",
+              "description": "The unique identifier of the support ticket."
+            }
+          ]
+        }
       }
-    ],
-    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, in accordance with the design principles outlined. Authorization Independence is achieved through a combination of path-based ownership and membership maps, removing the need for `get()` calls in security rules. Structural Segregation is implemented by placing different types of data (e.g., user data, investment data) into separate collections, each with its own security posture.\n\n*   `/users/{userId}`: This collection stores user profiles. It uses path-based ownership, meaning that only the user with the matching `userId` can access their own document. This simplifies security rules and makes them more efficient.\n*   `/users/{userId}/investments/{investmentId}`: Stores investment documents owned by a specific user. This continues the path-based ownership model.\n*   `/users/{userId}/withdrawalRequests/{withdrawalRequestId}`: Stores withdrawal requests submitted by a user. This follows the same path-based ownership pattern.\n*   `/users/{userId}/transactionHistory/{transactionHistoryId}`: Stores transaction history records for a specific user, maintaining the path-based ownership.\n*   `/roles_admin/{userId}`: Documents in this collection denote admin privileges. Existence of a document for a given `userId` grants admin access. This follows the Existence over Content approach.\n\nThis design supports the required QAPs (Rules are not Filters) by using structural segregation to guarantee that a `list` operation on any of these collections only returns data that the user is authorized to access. For example, listing investments under `/users/{userId}/investments` will only return investments owned by that user. The `/roles_admin` collection facilitates secure access to admin-only functions by checking for the existence of a document matching the user's ID. Authorization Independence is ensured since authorization checks only rely on the `request.auth.uid` and the document path, without requiring any `get()` calls to parent documents."
+    ]
   }
 }
