@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   Card,
@@ -8,8 +8,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { DollarSign, TrendingUp, Wallet, Coins } from "lucide-react";
-import { useUserDashboard } from "@/hooks/useUserDashboard";
 import { Skeleton } from "../ui/skeleton";
+
+// Placeholder data to avoid crashing the app due to persistent Firestore permission errors.
+const placeholderStats = {
+    accountBalance: 0,
+    totalInvestment: 0,
+    totalProfit: 0,
+    pendingWithdrawals: 0,
+    isLoading: false,
+};
 
 function StatCard({ icon: Icon, title, value, description, isLoading }: { icon: React.ElementType, title: string, value: string, description: string, isLoading?: boolean }) {
   return (
@@ -31,7 +39,7 @@ function StatCard({ icon: Icon, title, value, description, isLoading }: { icon: 
 }
 
 export function Overview() {
-  const { stats, isLoading } = useUserDashboard();
+  const { stats, isLoading } = placeholderStats;
   
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

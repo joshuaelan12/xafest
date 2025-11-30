@@ -1,13 +1,27 @@
-"use client";
+'use client';
 
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { useUserDashboard } from "@/hooks/useUserDashboard";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { Progress } from "../ui/progress";
 import { differenceInDays, format, parseISO } from "date-fns";
 import { Skeleton } from "../ui/skeleton";
+import type { Investment } from "@/lib/types";
+import { collection, query, where } from "firebase/firestore";
 
 export function ActiveInvestments() {
-  const { investments, isLoading } = useUserDashboard();
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const investmentsQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(
+      collection(firestore, `users/${user.uid}/investments`),
+      where('status', '==', 'active')
+    );
+  }, [user, firestore]);
+
+  const { data: investments, isLoading } = useCollection<Investment>(investmentsQuery);
 
   const calculateProgress = (investmentDate: string, maturityDate: string) => {
     const start = parseISO(investmentDate);
