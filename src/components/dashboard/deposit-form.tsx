@@ -29,8 +29,8 @@ import { useUser, useFirestore, useDoc, useMemoFirebase, setDocumentNonBlocking 
 import { collection, doc } from 'firebase/firestore';
 
 const MINIMUM_DEPOSIT = 4500;
-const PAYMENT_NUMBER = '680312275';
-const PAYMENT_NAME = 'Walters Shenor';
+const PAYMENT_NUMBER = '651452095';
+const PAYMENT_NAME = 'LYNN DALLIA BIKEME MOUNA';
 
 export function DepositForm() {
   const { toast } = useToast();
