@@ -1,21 +1,16 @@
-import type { SVGProps } from "react";
+import Image from 'next/image';
+import type { ComponentProps } from 'react';
 
-export function Logo(props: SVGProps<SVGSVGElement>) {
+export function Logo(props: Partial<ComponentProps<typeof Image>>) {
+  const { className, ...rest } = props;
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <path d="M12 2v20" />
-      <path d="m5 12 7-7 7 7" />
-      <path d="M19 12h-4.5a2.5 2.5 0 0 0-2.5 2.5V22" />
-      <path d="M5 12h4.5a2.5 2.5 0 0 1 2.5 2.5V22" />
-    </svg>
+    <Image
+      src="https://i.ibb.co/VYMw1k11/Chat-GPT-Image-Dec-1-2025-12-52-24-PM.png"
+      alt="XAFest Logo"
+      width={32}
+      height={32}
+      className={className}
+      {...rest}
+    />
   );
 }
